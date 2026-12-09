@@ -40,14 +40,54 @@ function getRuntimeConfig() {
   };
 }
 
+async function decompressingFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit
+): Promise<Response> {
+  const response = await fetch(input, init);
+
+  if (!response.body) {
+    return response;
+  }
+
+  const buffer = await response.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+
+  if (!(bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b)) {
+    return new Response(buffer, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    });
+  }
+
+  const stream = new Blob([buffer])
+    .stream()
+    .pipeThrough(new DecompressionStream("gzip"));
+  const decompressed = await new Response(stream).arrayBuffer();
+
+  const headers = new Headers(response.headers);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+
+  return new Response(decompressed, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 export async function getOAuthClient() {
   const { clientId, clientSecret, redirectUri } = getRuntimeConfig();
 
-  return new google.auth.OAuth2(
+  return new google.auth.OAuth2({
     clientId,
     clientSecret,
-    redirectUri
-  );
+    redirectUri,
+    transporterOptions: {
+      fetchImplementation: decompressingFetch,
+    },
+  });
 }
 
 function encodeBase64(bytes: Uint8Array): string {
