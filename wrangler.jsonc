@@ -1,0 +1,38 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"main": ".open-next/worker.js",
+	"name": "dashboard",
+	"vars": {
+  	"GOOGLE_REDIRECT_URI": "https://dashboard.acdcoptique.workers.dev/api/google/callback"
+	},
+	"compatibility_date": "2026-12-03",
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	"services": [
+		{
+			// Self-reference service binding, the service name must match the worker name
+			// see https://opennext.js.org/cloudflare/caching
+			"binding": "WORKER_SELF_REFERENCE",
+			"service": "dashboard"
+		}
+	],
+	"images": {
+		// Enable image optimization
+		// see https://opennext.js.org/cloudflare/howtos/image
+		"binding": "IMAGES"
+	},
+	"d1_databases": [
+		{
+			"binding": "pilotage_magasin_db",
+			"database_name": "pilotage-magasin-db",
+			"database_id": "ace1f2bf-4bbd-42cb-82f0-ff835b93ea26",
+			"remote": true
+		}
+	]
+}
