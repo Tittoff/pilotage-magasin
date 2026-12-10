@@ -15,15 +15,35 @@ function parseAmount(value: unknown): number {
 
 function sumTtc(payload: unknown): number {
   if (!payload || typeof payload !== "object") return 0;
-  const rows = (payload as { rows?: unknown }).rows;
+  const record = payload as { totaux?: unknown; rows?: unknown };
+
+  if (record.totaux && typeof record.totaux === "object") {
+    const totaux = record.totaux as Record<string, unknown>;
+    const ttc = Object.entries(totaux).find(([key]) => /ttc/i.test(key));
+    if (ttc) return parseAmount(ttc[1]);
+  }
+
+  const rows = record.rows;
   if (!Array.isArray(rows)) return 0;
 
+  const rowRecords = rows.filter(
+    (row): row is Record<string, unknown> =>
+      !!row && typeof row === "object" && !Array.isArray(row)
+  );
+
+  const totalRow = rowRecords.find((row) =>
+    Object.values(row).some(
+      (value) => typeof value === "string" && /total/i.test(value)
+    )
+  );
+  if (totalRow) {
+    const ttc = Object.entries(totalRow).find(([key]) => /ttc/i.test(key));
+    if (ttc) return parseAmount(ttc[1]);
+  }
+
   let total = 0;
-  for (const row of rows) {
-    if (!row || typeof row !== "object" || Array.isArray(row)) continue;
-    const ttc = Object.entries(row as Record<string, unknown>).find(([key]) =>
-      /ttc/i.test(key)
-    );
+  for (const row of rowRecords) {
+    const ttc = Object.entries(row).find(([key]) => /ttc/i.test(key));
     if (ttc) total += parseAmount(ttc[1]);
   }
   return total;
