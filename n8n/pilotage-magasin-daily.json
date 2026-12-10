@@ -92,6 +92,39 @@
         520,
         0
       ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1b2c3d4-0006-4000-8000-000000000006",
+              "leftValue": "={{ $json.subject }}",
+              "rightValue": "CA par articles",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Sujet contient CA par articles ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -250,
+        0
+      ]
     }
   ],
   "connections": {
@@ -99,7 +132,7 @@
       "main": [
         [
           {
-            "node": "Selection piece jointe xlsx",
+            "node": "Sujet contient CA par articles ?",
             "type": "main",
             "index": 0
           }
@@ -137,6 +170,18 @@
             "index": 0
           }
         ]
+      ]
+    },
+    "Sujet contient CA par articles ?": {
+      "main": [
+        [
+          {
+            "node": "Selection piece jointe xlsx",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
       ]
     }
   },

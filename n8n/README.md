@@ -6,12 +6,15 @@ envoyé par votre logiciel de gestion par email et l'intègre dans le dashboard.
 ## Fonctionnement
 
 1. **Nouvel email** : surveille la boîte Gmail du logiciel de gestion (déclencheur IMAP).
-2. **Selection piece jointe xlsx** : garde uniquement la pièce jointe `.xlsx` et retient
+2. **Sujet contient CA par articles ?** : n'exécute la suite que si l'objet de l'email
+   contient « CA par articles » — les autres emails (factures, notifications...) sont ignorés,
+   ce qui permet d'ajouter d'autres workflows avec des objets différents.
+3. **Selection piece jointe xlsx** : garde uniquement la pièce jointe `.xlsx` et retient
    la date de l'email et le nom du fichier.
-3. **Lecture xlsx** : lit la feuille **« Synthèse »** du classeur avec les en-têtes en
+4. **Lecture xlsx** : lit la feuille **« Synthèse »** du classeur avec les en-têtes en
    **ligne 4** (`Famille d'articles`, `Détail`, `Quantité`, `Montant HT`, `Montant TVA`,
    `Montant TTC`).
-4. **Formatage pour le dashboard** : lit les totaux (HT, TVA, TTC) sur la ligne
+5. **Formatage pour le dashboard** : lit les totaux (HT, TVA, TTC) sur la ligne
    **« Chiffre d'affaires total »** du fichier et la quantité sur les seules lignes
    « Ventes ... », ce qui évite de compter plusieurs fois les mêmes montants. Il lit aussi la
    période directement dans **l'objet de l'email** (« CA par articles du JJ/MM/AAAA au
@@ -19,7 +22,7 @@ envoyé par votre logiciel de gestion par email et l'intègre dans le dashboard.
    correspond au jour d'envoi : la **1ʳᵉ date (la veille)** sert donc de date d'enregistrement.
    Repli si l'objet ne contient pas de dates : nom du fichier, colonne « date »/« jour »
    du tableau, puis date de réception.
-5. **Envoi vers le dashboard** : envoie le tout vers `/api/ingest/daily`, sécurisé par un jeton.
+6. **Envoi vers le dashboard** : envoie le tout vers `/api/ingest/daily`, sécurisé par un jeton.
 
 Le dashboard calcule ensuite automatiquement :
 
