@@ -3,6 +3,32 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 export const dynamic = "force-dynamic";
 
+function parseAmount(value: unknown): number {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (typeof value !== "string") return 0;
+  const cleaned = value.replace(/\s/g, "").replace(/[^\d.,-]/g, "");
+  if (!cleaned) return 0;
+  const normalized = cleaned.replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+  const parsed = Number.parseFloat(normalized);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function sumTtc(payload: unknown): number {
+  if (!payload || typeof payload !== "object") return 0;
+  const rows = (payload as { rows?: unknown }).rows;
+  if (!Array.isArray(rows)) return 0;
+
+  let total = 0;
+  for (const row of rows) {
+    if (!row || typeof row !== "object" || Array.isArray(row)) continue;
+    const ttc = Object.entries(row as Record<string, unknown>).find(([key]) =>
+      /ttc/i.test(key)
+    );
+    if (ttc) total += parseAmount(ttc[1]);
+  }
+  return total;
+}
+
 type RuntimeEnv = {
   pilotage_magasin_db: D1Database;
 };
@@ -33,7 +59,29 @@ export async function GET() {
       };
     });
 
-    return NextResponse.json({ days });
+    const isoDate = (d: Date) => d.toISOString().slice(0, 10);
+    const yesterday = isoDate(new Date(Date.now() - 86400000));
+    const monthPrefix = isoDate(new Date()).slice(0, 7);
+
+    const yesterdayEntry = days.find((day) => day.date === yesterday);
+    const latestEntry = days[0];
+
+    const caEntry = yesterdayEntry ?? latestEntry;
+    const yesterdayCA = caEntry ? sumTtc(caEntry.payload) : null;
+
+    const monthCumulative = days
+      .filter((day) => day.date.startsWith(monthPrefix))
+      .reduce((total, day) => total + sumTtc(day.payload), 0);
+
+    return NextResponse.json({
+      days,
+      summary: {
+        yesterdayCA,
+        caDate: caEntry?.date ?? null,
+        monthCumulative,
+        lastDataDate: latestEntry?.date ?? null,
+      },
+    });
   } catch (error) {
     console.error("Erreur lecture des metriques :", error);
     return NextResponse.json({ error: "Lecture impossible." }, { status: 500 });

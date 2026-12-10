@@ -11,46 +11,47 @@
       "name": "Nouvel email",
       "type": "n8n-nodes-base.emailReadImap",
       "typeVersion": 2,
-      "position": [-200, 0],
+      "position": [-360, 0],
       "credentials": {
         "imap": {
           "id": "REMPLACER_PAR_VOTRE_CREDENTIAL_IMAP",
-          "name": "Compte email du logiciel de gestion"
+          "name": "Gmail du logiciel de gestion"
         }
       }
     },
     {
       "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "const attachments = Object.keys($json.binary || {});\nfor (const key of attachments) {\n  const file = $json.binary[key];\n  if (file && /\\.xlsx$/i.test(file.fileName || '')) {\n    return { json: { fileName: file.fileName }, binary: { file } };\n  }\n}\nreturn null;"
+        "jsCode": "const results = [];\nfor (const item of $input.all()) {\n  const binaries = Object.keys(item.binary || {});\n  for (const key of binaries) {\n    const file = item.binary[key];\n    if (file && /\\.xlsx$/i.test(file.fileName || '')) {\n      results.push({\n        json: {\n          fileName: file.fileName || '',\n          emailDate: item.json.date || '',\n          subject: item.json.subject || '',\n        },\n        binary: { file },\n      });\n    }\n  }\n}\nreturn results;"
       },
       "id": "a1b2c3d4-0002-4000-8000-000000000002",
       "name": "Selection piece jointe xlsx",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [20, 0]
+      "position": [-140, 0]
     },
     {
       "parameters": {
         "operation": "xlsx",
         "binaryPropertyName": "file",
-        "options": {}
+        "options": {
+          "headerRow": 4
+        }
       },
       "id": "a1b2c3d4-0003-4000-8000-000000000003",
       "name": "Lecture xlsx",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
-      "position": [240, 0]
+      "position": [80, 0]
     },
     {
       "parameters": {
-        "jsCode": "const rows = $input.all().map((item) => item.json);\n\nif (!rows.length) {\n  throw new Error('Le fichier xlsx ne contient aucune ligne.');\n}\n\nconst first = rows[0];\nconst dateKey = Object.keys(first).find((key) => /date|jour/i.test(key));\n\nlet date = dateKey ? String(first[dateKey]) : '';\nconst match = date.match(/^(\\d{1,2})[/\\-.](\\d{1,2})[/\\-.](\\d{4})/);\nif (match) {\n  date = `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}`;\n} else {\n  date = date.slice(0, 10) || new Date().toISOString().slice(0, 10);\n}\n\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {\n  throw new Error(`Date non reconnue dans le fichier : ${date}`);\n}\n\nreturn [{ json: { date, source: 'email-xlsx', payload: { rows } } }];"
+        "jsCode": "const rows = $input.all().map((item) => item.json);\n\nif (!rows.length) {\n  throw new Error('Le fichier xlsx ne contient aucune ligne.');\n}\n\nconst meta = $('Selection piece jointe xlsx').first().json;\n\nconst numeric = (value) => {\n  if (typeof value === 'number') return value;\n  if (typeof value !== 'string') return 0;\n  const cleaned = value.replace(/\\s/g, '').replace(/[^\\d.,-]/g, '');\n  if (!cleaned) return 0;\n  const normalized = cleaned.replace(/\\.(?=\\d{3}(\\D|$))/g, '').replace(',', '.');\n  const parsed = Number.parseFloat(normalized);\n  return Number.isFinite(parsed) ? parsed : 0;\n};\n\nconst totaux = { quantite: 0, montantHT: 0, montantTVA: 0, montantTTC: 0 };\nfor (const row of rows) {\n  for (const [key, value] of Object.entries(row)) {\n    const k = String(key).toLowerCase();\n    if (k.includes('ttc')) totaux.montantTTC += numeric(value);\n    else if (k.includes('tva')) totaux.montantTVA += numeric(value);\n    else if (k.includes('ht')) totaux.montantHT += numeric(value);\n    else if (k.includes('quantit')) totaux.quantite += numeric(value);\n  }\n}\n\nlet date = '';\nconst fileDate = String(meta.fileName || '').match(/(\\d{4})[-_.]?(\\d{2})[-_.]?(\\d{2})/);\nif (fileDate) {\n  date = `${fileDate[1]}-${fileDate[2]}-${fileDate[3]}`;\n} else {\n  const rowDateKey = Object.keys(rows[0]).find((key) => /date|jour/i.test(key));\n  if (rowDateKey) date = String(rows[0][rowDateKey] || '');\n  const match = date.match(/^(\\d{1,2})[/\\-.](\\d{1,2})[/\\-.](\\d{4})/);\n  if (match) {\n    date = `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}`;\n  } else if (meta.emailDate) {\n    date = new Date(meta.emailDate).toISOString().slice(0, 10);\n  }\n}\n\nif (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {\n  date = new Date().toISOString().slice(0, 10);\n}\n\nreturn [{ json: { date, source: 'email-xlsx', payload: { rows, totaux } } }];"
       },
       "id": "a1b2c3d4-0004-4000-8000-000000000004",
       "name": "Formatage pour le dashboard",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [460, 0]
+      "position": [300, 0]
     },
     {
       "parameters": {
@@ -74,7 +75,7 @@
       "name": "Envoi vers le dashboard",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [680, 0]
+      "position": [520, 0]
     }
   ],
   "connections": {

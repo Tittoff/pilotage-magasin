@@ -77,6 +77,15 @@ async function decompressingFetch(
   });
 }
 
+export async function getAuthorizedAuthClient() {
+  const auth = await getOAuthClient();
+  const tokens = await readTokens();
+
+  auth.setCredentials(tokens);
+
+  return auth;
+}
+
 export async function getOAuthClient() {
   const { clientId, clientSecret, redirectUri } = getRuntimeConfig();
 

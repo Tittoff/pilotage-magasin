@@ -5,12 +5,22 @@ envoyé par votre logiciel de gestion par email et l'intègre dans le dashboard.
 
 ## Fonctionnement
 
-1. **Nouvel email** : surveille la boîte mail (déclencheur IMAP, à chaque nouvel email).
-2. **Selection piece jointe xlsx** : garde uniquement la pièce jointe `.xlsx`.
-3. **Lecture xlsx** : lit le tableau (la première ligne sert d'en-têtes de colonnes).
-4. **Formatage pour le dashboard** : détecte la date (colonne contenant « date » ou « jour »,
-   formats JJ/MM/AAAA ou AAAA-MM-JJ) et prépare les données.
+1. **Nouvel email** : surveille la boîte Gmail du logiciel de gestion (déclencheur IMAP).
+2. **Selection piece jointe xlsx** : garde uniquement la pièce jointe `.xlsx` et retient
+   la date de l'email et le nom du fichier.
+3. **Lecture xlsx** : lit le tableau dont les en-têtes sont en **ligne 4**
+   (`Famille d'articles`, `Détail`, `Quantité`, `Montant HT`, `Montant TVA`, `Montant TTC`).
+4. **Formatage pour le dashboard** : calcule les totaux (quantité, HT, TVA, TTC), détermine
+   la date (priorité : date dans le nom du fichier, puis colonne « date »/« jour » du tableau,
+   puis date de réception de l'email) et prépare les données.
 5. **Envoi vers le dashboard** : envoie le tout vers `/api/ingest/daily`, sécurisé par un jeton.
+
+Le dashboard calcule ensuite automatiquement :
+
+- **Chiffre d'affaires** : somme des Montants TTC de la veille (ou du jour le plus récent importé) ;
+- **Cumul mois** : somme des Montants TTC de tous les jours du mois en cours ;
+- **Mails à traiter** : via l'API Gmail du compte Google connecté au dashboard (compte distinct) ;
+- **Prochains RDV** : via l'agenda Google déjà connecté.
 
 ## Installation pas à pas
 
@@ -45,11 +55,12 @@ npx.cmd wrangler d1 migrations apply pilotage-magasin-db --remote
 
 ### 4. Configurer les 2 éléments à personnaliser
 
-- **Bloc « Nouvel email »** : cliquez dessus → **Credential** → créez un accès IMAP :
-  - Gmail : serveur `imap.gmail.com`, port 993, SSL, utilisateur = votre adresse,
-    mot de passe = un **mot de passe d'application** (créé sur
-    https://myaccount.google.com/apppasswords, pas votre mot de passe habituel).
-  - Autre messagerie : demandez le serveur IMAP à votre hébergeur.
+- **Bloc « Nouvel email »** : cliquez dessus → **Credential** → créez un accès IMAP vers le
+  **Gmail du logiciel de gestion** (compte différent de celui de l'agenda) :
+  - Serveur : `imap.gmail.com`, port `993`, SSL activé.
+  - Utilisateur : l'adresse Gmail qui reçoit le fichier.
+  - Mot de passe : un **mot de passe d'application** Gmail (à créer sur
+    https://myaccount.google.com/apppasswords — ce n'est pas le mot de passe habituel).
 - **Bloc « Envoi vers le dashboard »** : remplacez
   `REMPLACER_PAR_VOTRE_JETON_INGEST` (header `x-ingest-token`) par la valeur
   de `INGEST_TOKEN` créée à l'étape 2.
@@ -69,10 +80,19 @@ npx.cmd wrangler d1 migrations apply pilotage-magasin-db --remote
 
 ## Notes
 
-- Le workflow marque les emails traités comme « lus » ; seul le premier email
-  non lu contenant un `.xlsx` déclenche l'envoi.
-- Si le logiciel renvoie plusieurs fichiers (ventes + stock), dupliquez le
-  workflow et adaptez le bloc « Formatage » pour distinguer les deux
-  (champ `source`).
-- L'affichage dans le dashboard (indicateurs du jour, graphique) est ajouté
-  dans une étape suivante, une fois la structure des colonnes connue.
+- Le workflow marque les emails traités comme « lus » ; un email sans pièce
+  jointe `.xlsx` est ignoré.
+- **Date des ventes** : si le logiciel envoie le matin les ventes de la veille
+  et que ni le nom du fichier ni une colonne du tableau ne portent de date,
+  le dashboard associera les données à la date de réception. Si l'affichage
+  « Ventes du JJ/MM » est décalé d'un jour, dites-le : le calcul sera ajusté.
+- **Mails à traiter** : la carte compte les emails non lus de la boîte du
+  compte Google connecté au dashboard. Cela nécessite :
+  1. d'activer l'API Gmail dans la Console Google Cloud (API et services →
+     Bibliothèque → rechercher « Gmail API » → Activer) ;
+  2. de **relancer la connexion** sur
+     `https://dashboard.acdcoptique.workers.dev/api/google/connect`
+     pour accorder la nouvelle autorisation de lecture Gmail.
+- L'affichage des cartes (chiffre d'affaires veille, mails à traiter,
+  prochains RDV, cumul du mois) est déjà intégré au dashboard ; les données
+  apparaissent dès le premier import réussi.
