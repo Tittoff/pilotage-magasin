@@ -8,9 +8,12 @@ envoyé par votre logiciel de gestion par email et l'intègre dans le dashboard.
 1. **Nouvel email** : surveille la boîte Gmail du logiciel de gestion (déclencheur IMAP).
 2. **Selection piece jointe xlsx** : garde uniquement la pièce jointe `.xlsx` et retient
    la date de l'email et le nom du fichier.
-3. **Lecture xlsx** : lit le tableau dont les en-têtes sont en **ligne 4**
-   (`Famille d'articles`, `Détail`, `Quantité`, `Montant HT`, `Montant TVA`, `Montant TTC`).
-4. **Formatage pour le dashboard** : calcule les totaux (quantité, HT, TVA, TTC) et lit la
+3. **Lecture xlsx** : lit la feuille **« Synthèse »** du classeur avec les en-têtes en
+   **ligne 4** (`Famille d'articles`, `Détail`, `Quantité`, `Montant HT`, `Montant TVA`,
+   `Montant TTC`).
+4. **Formatage pour le dashboard** : lit les totaux (HT, TVA, TTC) sur la ligne
+   **« Chiffre d'affaires total »** du fichier et la quantité sur les seules lignes
+   « Ventes ... », ce qui évite de compter plusieurs fois les mêmes montants. Il lit aussi la
    période directement dans **l'objet de l'email** (« CA par articles du JJ/MM/AAAA au
    JJ/MM/AAAA du magasin : ... »). Le mail arrive entre 4 h et 5 h du matin et la 2ᵉ date
    correspond au jour d'envoi : la **1ʳᵉ date (la veille)** sert donc de date d'enregistrement.
