@@ -50,3 +50,32 @@ IMPORTANT
 
 Cette première étape prépare les fonctions serveur. L'affichage interactif dans la page
 Agenda sera ajouté séparément après validation de la connexion.
+
+PROTEGER LE DASHBOARD PAR IDENTIFIANT ET MOT DE PASSE (acces internet)
+
+Le dashboard est protege par une authentification "basic" (petite fenetre du navigateur
+demandant un identifiant et un mot de passe). Les identifiants sont des secrets Cloudflare.
+
+1) Choisis un identifiant et un mot de passe (lettres et chiffres, sans accents).
+
+2) Dans PowerShell, depuis C:\Dashboard-Magasin\dashboard-cloudflare :
+
+   npx wrangler secret put DASHBOARD_USERNAME
+   (colle ton identifiant puis Entree)
+
+   npx wrangler secret put DASHBOARD_PASSWORD
+   (colle ton mot de passe puis Entree)
+
+   (Equivalent possible : tableau de bord Cloudflare > Workers & Pages > dashboard >
+    Settings > Variables and Secrets > Add > type Secret.)
+
+3) Redeploie si besoin : npm run deploy
+
+4) Ouvre https://dashboard.acdcoptique.workers.dev : le navigateur demande l'identifiant
+   et le mot de passe. Tant que le navigateur est ouvert, il ne redemande pas les identifiants.
+
+Notes :
+- Le workflow n8n continue de fonctionner sans identifiants : l'adresse /api/ingest/daily
+  est exclue et protegee par son propre jeton (INGEST_TOKEN).
+- Pour tester en local, ajoute DASHBOARD_USERNAME et DASHBOARD_PASSWORD dans .dev.vars.
+- Pour changer le mot de passe : relance simplement npx wrangler secret put DASHBOARD_PASSWORD.
