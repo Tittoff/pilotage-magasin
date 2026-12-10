@@ -5,7 +5,9 @@
       "parameters": {
         "mailbox": "INBOX",
         "postProcessAction": "read",
-        "options": {}
+        "options": {
+          "downloadAttachments": true
+        }
       },
       "id": "a1b2c3d4-0001-4000-8000-000000000001",
       "name": "Nouvel email",
