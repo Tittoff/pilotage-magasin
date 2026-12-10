@@ -10,9 +10,12 @@ envoyé par votre logiciel de gestion par email et l'intègre dans le dashboard.
    la date de l'email et le nom du fichier.
 3. **Lecture xlsx** : lit le tableau dont les en-têtes sont en **ligne 4**
    (`Famille d'articles`, `Détail`, `Quantité`, `Montant HT`, `Montant TVA`, `Montant TTC`).
-4. **Formatage pour le dashboard** : calcule les totaux (quantité, HT, TVA, TTC), détermine
-   la date (priorité : date dans le nom du fichier, puis colonne « date »/« jour » du tableau,
-   puis date de réception de l'email) et prépare les données.
+4. **Formatage pour le dashboard** : calcule les totaux (quantité, HT, TVA, TTC) et lit la
+   période directement dans **l'objet de l'email** (« CA par articles du JJ/MM/AAAA au
+   JJ/MM/AAAA du magasin : ... »). Le mail arrive entre 4 h et 5 h du matin et la 2ᵉ date
+   correspond au jour d'envoi : la **1ʳᵉ date (la veille)** sert donc de date d'enregistrement.
+   Repli si l'objet ne contient pas de dates : nom du fichier, colonne « date »/« jour »
+   du tableau, puis date de réception.
 5. **Envoi vers le dashboard** : envoie le tout vers `/api/ingest/daily`, sécurisé par un jeton.
 
 Le dashboard calcule ensuite automatiquement :
@@ -82,10 +85,11 @@ npx.cmd wrangler d1 migrations apply pilotage-magasin-db --remote
 
 - Le workflow marque les emails traités comme « lus » ; un email sans pièce
   jointe `.xlsx` est ignoré.
-- **Date des ventes** : si le logiciel envoie le matin les ventes de la veille
-  et que ni le nom du fichier ni une colonne du tableau ne portent de date,
-  le dashboard associera les données à la date de réception. Si l'affichage
-  « Ventes du JJ/MM » est décalé d'un jour, dites-le : le calcul sera ajusté.
+- **Date des ventes** : confirmé — la 2ᵉ date de l'objet est le jour d'envoi,
+  la 1ʳᵉ est le jour des ventes (la veille). À vérifier avec un vrai fichier :
+  si les montants du tableau représentent le **cumul de toute la période**
+  (et non le dernier jour seul), prévenez-le — le calcul du cumul mensuel
+  devra être ajusté pour éviter les doublons entre périodes qui se chevauchent.
 - **Mails à traiter** : la carte compte les emails non lus de la boîte du
   compte Google connecté au dashboard. Cela nécessite :
   1. d'activer l'API Gmail dans la Console Google Cloud (API et services →
