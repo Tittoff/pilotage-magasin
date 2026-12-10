@@ -15,6 +15,7 @@ export async function GET(request: NextRequest) {
       scope: [
         "https://www.googleapis.com/auth/calendar.events",
         "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+        "https://www.googleapis.com/auth/gmail.readonly",
       ],
       state,
     });

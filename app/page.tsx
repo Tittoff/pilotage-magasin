@@ -2,6 +2,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+
+const eurFormat = new Intl.NumberFormat("fr-FR", {
+  style: "currency",
+  currency: "EUR",
+});
+
+const formatFrDate = (iso: string) => {
+  const [year, month, day] = iso.split("-");
+  return `${day}/${month}/${year}`;
+};
 import GoogleCalendar from "@/components/GoogleCalendar";
 
 // Date du jour : calculée après le chargement du composant
@@ -79,6 +89,21 @@ export default function Home() {
   const [loaded, setLoaded] = useState(false);
   const [saveStatus, setSaveStatus] = useState("Chargement...");
   const [loadError, setLoadError] = useState("");
+  const [stats, setStats] = useState<{
+    yesterdayCA: number | null;
+    caDate: string | null;
+    monthCumulative: number | null;
+    unreadMails: number | null;
+    mailsError: string;
+    nextEvents: { when: string; title: string }[];
+  }>({
+    yesterdayCA: null,
+    caDate: null,
+    monthCumulative: null,
+    unreadMails: null,
+    mailsError: "",
+    nextEvents: [],
+  });
 
   const lastSaved = useRef("");
 
@@ -169,6 +194,107 @@ export default function Home() {
     }, 3000);
 
     return () => clearInterval(interval);
+  }, [loaded]);
+
+  // Indicateurs de l'accueil : ventes importees, mails a traiter, prochains rendez-vous
+  useEffect(() => {
+    if (!loaded) return;
+
+    let active = true;
+
+    const loadStats = async () => {
+      const [metricsRes, mailsRes, upcomingRes] = await Promise.allSettled([
+        fetch("/api/metrics", { cache: "no-store" }),
+        fetch("/api/google/mail-unread", { cache: "no-store" }),
+        fetch("/api/google/upcoming", { cache: "no-store" }),
+      ]);
+
+      if (!active) return;
+
+      if (metricsRes.status === "fulfilled" && metricsRes.value.ok) {
+        const data = (await metricsRes.value.json()) as {
+          summary?: {
+            yesterdayCA: number | null;
+            caDate: string | null;
+            monthCumulative: number | null;
+          };
+        };
+
+        const summary = data.summary;
+
+        if (summary) {
+          setStats((current) => ({
+            ...current,
+            yesterdayCA: summary.yesterdayCA,
+            caDate: summary.caDate,
+            monthCumulative: summary.monthCumulative,
+          }));
+        }
+      }
+
+      if (mailsRes.status === "fulfilled" && mailsRes.value.ok) {
+        const data = (await mailsRes.value.json()) as { unread?: number };
+
+        setStats((current) => ({
+          ...current,
+          unreadMails: typeof data.unread === "number" ? data.unread : null,
+          mailsError: "",
+        }));
+      } else if (mailsRes.status === "rejected") {
+        setStats((current) => ({
+          ...current,
+          mailsError: "Connexion Google requise",
+          unreadMails: null,
+        }));
+      } else if (mailsRes.status === "fulfilled") {
+        const data = (await mailsRes.value
+          .json()
+          .catch(() => ({}))) as { error?: string };
+
+        setStats((current) => ({
+          ...current,
+          mailsError: data.error || "Connexion Google requise",
+          unreadMails: null,
+        }));
+      }
+
+      if (upcomingRes.status === "fulfilled" && upcomingRes.value.ok) {
+        const data = (await upcomingRes.value.json()) as {
+          events?: {
+            summary?: string;
+            start?: { dateTime?: string; date?: string };
+          }[];
+        };
+
+        const events = (data.events ?? []).map((event) => {
+          const iso = event.start?.dateTime ?? `${event.start?.date}T00:00:00`;
+          const start = new Date(iso);
+          const when =
+            start.toLocaleDateString("fr-FR", {
+              weekday: "short",
+              day: "2-digit",
+              month: "2-digit",
+            }) +
+            " " +
+            start.toLocaleTimeString("fr-FR", {
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+          return { when, title: event.summary ?? "Sans titre" };
+        });
+
+        setStats((current) => ({ ...current, nextEvents: events }));
+      }
+    };
+
+    loadStats();
+
+    const interval = setInterval(loadStats, 300000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, [loaded]);
 
   // Sauvegarde automatique après chaque modification
@@ -388,27 +514,49 @@ export default function Home() {
                   {[
                     {
                       label: "Chiffre d'affaires",
-                      value: "—",
-                      detail: "Données à venir",
+                      value:
+                        stats.yesterdayCA === null
+                          ? "—"
+                          : eurFormat.format(stats.yesterdayCA),
+                      detail: stats.caDate
+                        ? `Ventes du ${formatFrDate(stats.caDate)}`
+                        : "Données à venir",
                       icon: "€",
+                      lines: [] as string[],
                     },
                     {
-                      label: "Nombre de ventes",
-                      value: "—",
-                      detail: "Données à venir",
-                      icon: "▤",
+                      label: "Mails à traiter",
+                      value:
+                        stats.unreadMails === null
+                          ? "—"
+                          : String(stats.unreadMails),
+                      detail:
+                        stats.mailsError || "Non lus dans la boîte du magasin",
+                      icon: "✉",
+                      lines: [] as string[],
                     },
                     {
-                      label: "Panier moyen",
-                      value: "—",
-                      detail: "Données à venir",
-                      icon: "◉",
+                      label: "Prochains RDV",
+                      value: stats.nextEvents.length
+                        ? String(stats.nextEvents.length)
+                        : "—",
+                      detail: stats.nextEvents.length
+                        ? "À venir"
+                        : "Aucun rendez-vous à venir",
+                      icon: "📅",
+                      lines: stats.nextEvents
+                        .slice(0, 3)
+                        .map((event) => `${event.when} · ${event.title}`),
                     },
                     {
                       label: "Cumul mois",
-                      value: "—",
-                      detail: "Données à venir",
+                      value:
+                        stats.monthCumulative === null
+                          ? "—"
+                          : eurFormat.format(stats.monthCumulative),
+                      detail: "Cumul du mois en cours",
                       icon: "↗",
+                      lines: [] as string[],
                     },
                   ].map((card) => (
                     <div
@@ -425,7 +573,11 @@ export default function Home() {
                       </div>
 
                       <div className="text-xs text-slate-400 mt-1">
-                        {card.detail}
+                        {card.lines.length
+                          ? card.lines.map((line) => (
+                              <div key={line}>{line}</div>
+                            ))
+                          : card.detail}
                       </div>
                     </div>
                   ))}

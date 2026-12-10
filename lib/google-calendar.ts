@@ -77,6 +77,15 @@ async function decompressingFetch(
   });
 }
 
+export async function getAuthorizedAuthClient() {
+  const auth = await getOAuthClient();
+  const tokens = await readTokens();
+
+  auth.setCredentials(tokens);
+
+  return auth;
+}
+
 export async function getOAuthClient() {
   const { clientId, clientSecret, redirectUri } = getRuntimeConfig();
 
@@ -158,6 +167,12 @@ async function encryptTokens(tokens: GoogleTokens): Promise<string> {
   return encodeBase64(combined);
 }
 
+function corruptedTokensError(): Error {
+  return new Error(
+    "Les jetons Google enregistrés sont corrompus par une ancienne version du code. Relancez la connexion Google pour les remplacer."
+  );
+}
+
 async function decryptTokens(value: string): Promise<GoogleTokens> {
   const key = await getEncryptionKey();
   const combined = decodeBase64(value);
@@ -213,6 +228,10 @@ async function decryptTokens(value: string): Promise<GoogleTokens> {
   const decoded = new TextDecoder().decode(decodedBytes);
   let parsed: unknown;
 
+  if (decoded.charCodeAt(0) === 0x1f) {
+    throw corruptedTokensError();
+  }
+
 try {
   parsed = JSON.parse(decoded);
 } catch (error) {
@@ -228,6 +247,10 @@ try {
   // Diagnostic des couches JSON successives.
   for (let i = 0; i < 3 && typeof parsed === "string"; i++) {
     const currentString = parsed;
+
+    if (currentString.charCodeAt(0) === 0x1f) {
+      throw corruptedTokensError();
+    }
 
     try {
       parsed = JSON.parse(currentString);
@@ -270,6 +293,10 @@ try {
         const reconstructed = sortedEntries
           .map(([, value]) => value)
           .join("");
+
+        if (reconstructed.charCodeAt(0) === 0x1f) {
+          throw corruptedTokensError();
+        }
 
         try {
           parsed = JSON.parse(reconstructed);
