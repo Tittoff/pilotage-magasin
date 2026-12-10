@@ -4,8 +4,7 @@ import { getAuthorizedAuthClient, googleErrorMessage } from "@/lib/google-calend
 
 export const dynamic = "force-dynamic";
 
-const UNREAD_QUERY =
-  "is:unread in:inbox -category:promotions -category:social -category:forums";
+const UNREAD_QUERY = "is:unread in:inbox category:primary";
 const MAX_COUNTED = 10000;
 
 export async function GET() {

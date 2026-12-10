@@ -522,6 +522,7 @@ export default function Home() {
                         ? `Ventes du ${formatFrDate(stats.caDate)}`
                         : "Données à venir",
                       icon: "€",
+                      href: "",
                       lines: [] as string[],
                     },
                     {
@@ -533,6 +534,7 @@ export default function Home() {
                       detail:
                         stats.mailsError || "Non lus dans la boîte du magasin",
                       icon: "✉",
+                      href: "https://mail.google.com/mail/u/0/#inbox",
                       lines: [] as string[],
                     },
                     {
@@ -556,6 +558,7 @@ export default function Home() {
                           : eurFormat.format(stats.monthCumulative),
                       detail: "Cumul du mois en cours",
                       icon: "↗",
+                      href: "",
                       lines: [] as string[],
                     },
                   ].map((card) => (
@@ -565,7 +568,19 @@ export default function Home() {
                     >
                       <div className="flex justify-between text-slate-500 text-sm">
                         {card.label}
-                        <span className="text-xl">{card.icon}</span>
+                        {card.href ? (
+                          <a
+                            href={card.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Ouvrir la boîte mail"
+                            className="text-xl hover:opacity-70"
+                          >
+                            {card.icon}
+                          </a>
+                        ) : (
+                          <span className="text-xl">{card.icon}</span>
+                        )}
                       </div>
 
                       <div className="text-3xl font-bold mt-3">
