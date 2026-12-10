@@ -42,11 +42,13 @@ function eventDateTime(value: string) {
   return new Date(value).toISOString();
 }
 
+const weekCalendarPattern = /num[ée]ros?\s+de\s+semaine/i;
+
 export default function GoogleCalendar() {
   const [calendars, setCalendars] = useState<Calendar[]>([]);
   const [events, setEvents] = useState<(CalendarEvent & { calendarId: string; calendarName: string; color: string; foreground: string })[]>([]);
   const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
-  const [hiddenCalendars, setHiddenCalendars] = useState<string[]>([]);
+  const [hiddenCalendars, setHiddenCalendars] = useState<string[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
@@ -92,7 +94,19 @@ export default function GoogleCalendar() {
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  const visibleEvents = useMemo(() => events.filter(e => !hiddenCalendars.includes(e.calendarId)), [events, hiddenCalendars]);
+  const weekCalendarIds = useMemo(
+    () => calendars.filter((cal) => weekCalendarPattern.test(cal.summary)).map((cal) => cal.id),
+    [calendars]
+  );
+  const hiddenIds = hiddenCalendars ?? weekCalendarIds;
+
+  const toggleCalendar = (id: string) =>
+    setHiddenCalendars((old) => {
+      const base = old ?? weekCalendarIds;
+      return base.includes(id) ? base.filter((x) => x !== id) : [...base, id];
+    });
+
+  const visibleEvents = useMemo(() => events.filter(e => !hiddenIds.includes(e.calendarId)), [events, hiddenIds]);
 
   const days = useMemo(() => {
     const first = new Date(month.getFullYear(), month.getMonth(), 1);
@@ -225,7 +239,7 @@ export default function GoogleCalendar() {
         <div className="mb-3 flex flex-wrap gap-x-4 gap-y-2">
           {calendars.map(cal => (
             <label key={cal.id} className="flex cursor-pointer items-center gap-2 text-xs text-slate-600">
-              <input type="checkbox" checked={!hiddenCalendars.includes(cal.id)} onChange={() => setHiddenCalendars(old => old.includes(cal.id) ? old.filter(id => id !== cal.id) : [...old, cal.id])} />
+              <input type="checkbox" checked={!hiddenIds.includes(cal.id)} onChange={() => toggleCalendar(cal.id)} />
               <span className="h-3 w-3 rounded-sm" style={{ backgroundColor: cal.backgroundColor }} />
               {cal.summary}
               {cal.accessRole === "reader" && <span className="text-slate-400">(lecture seule)</span>}
