@@ -46,6 +46,8 @@ type Task = {
   done: boolean;
 };
 
+type EventLine = { text: string; color: string; foreground: string };
+
 type StoreData = {
   tasks: Task[];
   notes: string[];
@@ -95,7 +97,7 @@ export default function Home() {
     monthCumulative: number | null;
     unreadMails: number | null;
     mailsError: string;
-    nextEvents: { when: string; title: string }[];
+    nextEvents: { when: string; title: string; color: string; foreground: string }[];
   }>({
     yesterdayCA: null,
     caDate: null,
@@ -263,6 +265,8 @@ export default function Home() {
           events?: {
             summary?: string;
             start?: { dateTime?: string; date?: string };
+            color?: string;
+            foreground?: string;
           }[];
         };
 
@@ -280,7 +284,12 @@ export default function Home() {
               hour: "2-digit",
               minute: "2-digit",
             });
-          return { when, title: event.summary ?? "Sans titre" };
+          return {
+            when,
+            title: event.summary ?? "Sans titre",
+            color: event.color ?? "#4285F4",
+            foreground: event.foreground ?? "#FFFFFF",
+          };
         });
 
         setStats((current) => ({ ...current, nextEvents: events }));
@@ -513,6 +522,39 @@ export default function Home() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-7">
                   {[
                     {
+                      label: "Mails à traiter",
+                      value:
+                        stats.unreadMails === null
+                          ? "—"
+                          : String(stats.unreadMails),
+                      detail:
+                        stats.mailsError || "Non lus dans la boîte du magasin",
+                      icon: "✉",
+                      href: "https://mail.google.com/mail/u/0/#inbox",
+                      lines: [] as string[],
+                      eventLines: [] as EventLine[],
+                    },
+                    {
+                      label: "Prochains RDV",
+                      value: stats.nextEvents.length
+                        ? String(stats.nextEvents.length)
+                        : "—",
+                      detail: stats.nextEvents.length
+                        ? "À venir"
+                        : "Aucun rendez-vous à venir",
+                      icon: "📅",
+                      lines: [] as string[],
+                      eventLines: stats.nextEvents
+                        .slice(0, 3)
+                        .map(
+                          (event): EventLine => ({
+                            text: `${event.when} · ${event.title}`,
+                            color: event.color,
+                            foreground: event.foreground,
+                          })
+                        ),
+                    },
+                    {
                       label: "Chiffre d'affaires",
                       value:
                         stats.yesterdayCA === null
@@ -524,31 +566,7 @@ export default function Home() {
                       icon: "€",
                       href: "",
                       lines: [] as string[],
-                    },
-                    {
-                      label: "Mails à traiter",
-                      value:
-                        stats.unreadMails === null
-                          ? "—"
-                          : String(stats.unreadMails),
-                      detail:
-                        stats.mailsError || "Non lus dans la boîte du magasin",
-                      icon: "✉",
-                      href: "https://mail.google.com/mail/u/0/#inbox",
-                      lines: [] as string[],
-                    },
-                    {
-                      label: "Prochains RDV",
-                      value: stats.nextEvents.length
-                        ? String(stats.nextEvents.length)
-                        : "—",
-                      detail: stats.nextEvents.length
-                        ? "À venir"
-                        : "Aucun rendez-vous à venir",
-                      icon: "📅",
-                      lines: stats.nextEvents
-                        .slice(0, 3)
-                        .map((event) => `${event.when} · ${event.title}`),
+                      eventLines: [] as EventLine[],
                     },
                     {
                       label: "Cumul mois",
@@ -560,6 +578,7 @@ export default function Home() {
                       icon: "↗",
                       href: "",
                       lines: [] as string[],
+                      eventLines: [] as EventLine[],
                     },
                   ].map((card) => (
                     <div
@@ -587,12 +606,33 @@ export default function Home() {
                         {card.value}
                       </div>
 
-                      <div className="text-xs text-slate-400 mt-1">
-                        {card.lines.length
-                          ? card.lines.map((line) => (
+                      <div className="mt-2">
+                        {card.eventLines.length ? (
+                          <div className="space-y-1">
+                            {card.eventLines.map((line, index) => (
+                              <div
+                                key={`${line.text}-${index}`}
+                                className="truncate rounded px-1.5 py-1 text-xs font-medium"
+                                style={{
+                                  backgroundColor: line.color,
+                                  color: line.foreground,
+                                }}
+                              >
+                                {line.text}
+                              </div>
+                            ))}
+                          </div>
+                        ) : card.lines.length ? (
+                          <div className="text-xs text-slate-400">
+                            {card.lines.map((line) => (
                               <div key={line}>{line}</div>
-                            ))
-                          : card.detail}
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-xs text-slate-400">
+                            {card.detail}
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}

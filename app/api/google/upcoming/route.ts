@@ -35,24 +35,32 @@ export async function GET() {
     const events = results
       .flatMap((result, index) => {
         if (result.status !== "fulfilled") return [];
-        const calendarId = calendars[index]?.id as string;
-        if (weekCalendarIds.has(calendarId)) return [];
-        return result.value.data.items ?? [];
+        const calendar = calendars[index];
+        if (!calendar || weekCalendarIds.has(calendar.id as string)) return [];
+        const color = calendar.backgroundColor ?? "#4285F4";
+        const foreground = calendar.foregroundColor ?? "#FFFFFF";
+        return (result.value.data.items ?? []).map((event) => ({
+          event,
+          color,
+          foreground,
+        }));
       })
-      .filter((event) => event.start?.dateTime || event.start?.date)
-      .filter((event) => !weekEventPattern.test((event.summary ?? "").trim()))
+      .filter((entry) => entry.event.start?.dateTime || entry.event.start?.date)
+      .filter((entry) => !weekEventPattern.test((entry.event.summary ?? "").trim()))
       .sort((a, b) => {
-        const startA = a.start?.dateTime ?? `${a.start?.date}T00:00:00`;
-        const startB = b.start?.dateTime ?? `${b.start?.date}T00:00:00`;
+        const startA = a.event.start?.dateTime ?? `${a.event.start?.date}T00:00:00`;
+        const startB = b.event.start?.dateTime ?? `${b.event.start?.date}T00:00:00`;
         return startA.localeCompare(startB);
       })
       .slice(0, 5)
-      .map((event) => ({
-        id: event.id,
-        summary: event.summary ?? "Sans titre",
-        start: event.start,
-        end: event.end,
-        htmlLink: event.htmlLink,
+      .map((entry) => ({
+        id: entry.event.id,
+        summary: entry.event.summary ?? "Sans titre",
+        start: entry.event.start,
+        end: entry.event.end,
+        htmlLink: entry.event.htmlLink,
+        color: entry.color,
+        foreground: entry.foreground,
       }));
 
     return NextResponse.json({ events });
