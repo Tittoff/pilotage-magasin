@@ -9,11 +9,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300;0,400;0,500;0,600;0,700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bordeaux: #8B0F3D;
-    --bordeaux-fonce: #6E0B30;
+    --bordeaux: #9AA475;
+    --bordeaux-fonce: #6E7A4F;
     --creme: #F9F6F2;
-    --sauge: #9AA475;
-    --sauge-clair: #EDF0E4;
+    --sauge: #8B0F3D;
+    --sauge-clair: #F5E2EA;
     --tan: #C9966A;
     --tan-clair: #F6EAE0;
     --encre: #3A2E33;
@@ -65,7 +65,7 @@
   }
   nav button:hover { background: rgba(249,246,242,.08); }
   nav button.actif {
-    background: var(--creme); color: var(--bordeaux); font-weight: 600;
+    background: var(--creme); color: var(--bordeaux-fonce); font-weight: 600;
   }
   nav .icone { font-size: 16px; width: 20px; text-align: center; }
   .equipe { margin-top: auto; padding-top: 24px; border-top: 1px solid rgba(249,246,242,.18); }
@@ -120,11 +120,11 @@
     display: flex; align-items: center; justify-content: center;
     font-size: 17px;
   }
-  .pastille.sauge { background: var(--sauge-clair); color: #5F6A45; }
-  .pastille.bordeaux { background: #F5E2EA; color: var(--bordeaux); }
+  .pastille.sauge { background: var(--sauge-clair); color: #8B0F3D; }
+  .pastille.bordeaux { background: #EDF0E4; color: #6E7A4F; }
   .pastille.tan { background: var(--tan-clair); color: #8A5F3B; }
   .valeur { font-size: 34px; font-weight: 700; margin-top: 12px; color: var(--encre); }
-  .valeur.bordeaux { color: var(--bordeaux); }
+  .valeur.bordeaux { color: var(--bordeaux-fonce); }
   .detail { font-size: 12px; color: var(--gris-doux); margin-top: 6px; }
   a.lien-envelope { text-decoration: none; }
   .puce-rdv {
@@ -142,7 +142,7 @@
   }
   .panneau-tete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
   .panneau-titre { font-size: 16px; font-weight: 600; }
-  .voir-tout { font-size: 12.5px; color: var(--bordeaux); text-decoration: none; font-weight: 600; }
+  .voir-tout { font-size: 12.5px; color: var(--bordeaux-fonce); text-decoration: none; font-weight: 600; }
   .tache { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--creme); font-size: 14px; }
   .tache:last-child { border-bottom: none; }
   .case {
@@ -161,7 +161,7 @@
   }
   .rdv-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--creme); font-size: 13.5px; align-items: baseline; }
   .rdv-item:last-child { border-bottom: none; }
-  .rdv-heure { color: var(--bordeaux); font-weight: 700; min-width: 46px; }
+  .rdv-heure { color: var(--bordeaux-fonce); font-weight: 700; min-width: 46px; }
   .bouton-principal {
     all: unset; cursor: pointer;
     background: var(--bordeaux); color: var(--creme);
@@ -169,7 +169,7 @@
     margin-top: 16px; display: inline-block;
   }
   .bouton-secondaire {
-    background: var(--sauge-clair); color: #5F6A45;
+    background: var(--sauge-clair); color: #8B0F3D;
   }
   .note-licence {
     margin-top: 26px; font-size: 11.5px; color: var(--gris-doux);
