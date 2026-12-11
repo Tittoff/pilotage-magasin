@@ -20,8 +20,11 @@ envoyé par votre logiciel de gestion par email et l'intègre dans le dashboard.
    période directement dans **l'objet de l'email** (« CA par articles du JJ/MM/AAAA au
    JJ/MM/AAAA du magasin : ... »). Le mail arrive entre 4 h et 5 h du matin et la 2ᵉ date
    correspond au jour d'envoi : la **1ʳᵉ date (la veille)** sert donc de date d'enregistrement.
-   Repli si l'objet ne contient pas de dates : nom du fichier, colonne « date »/« jour »
-   du tableau, puis date de réception.
+   Repli si l'objet ne contient pas de dates (email transféré, objet modifié...) : la période
+   est recherchée **dans le contenu du fichier** (ligne de titre « Chiffre d'affaires par
+   articles du JJ/MM/AAAA au JJ/MM/AAAA »), puis dans le nom du fichier, la colonne
+   « date »/« jour » du tableau, puis la date de réception. L'objet de l'email et le nom du
+   fichier sont aussi enregistrés dans le payload pour faciliter les diagnostics.
 6. **Envoi vers le dashboard** : envoie le tout vers `/api/ingest/daily`, sécurisé par un jeton.
 
 Le dashboard calcule ensuite automatiquement :

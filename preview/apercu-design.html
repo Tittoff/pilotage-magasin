@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aperçu — Pilotage Magasin (nouveau design)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300;0,400;0,500;0,600;0,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bordeaux: #9AA475;
+    --bordeaux-fonce: #6E7A4F;
+    --creme: #F9F6F2;
+    --sauge: #8B0F3D;
+    --sauge-clair: #F5E2EA;
+    --tan: #C9966A;
+    --tan-clair: #F6EAE0;
+    --encre: #3A2E33;
+    --gris-doux: #8C8189;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Futura PT", Jost, "Century Gothic", Futura, sans-serif;
+    background: var(--creme);
+    color: var(--encre);
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* ===== BANDEAU D'APERÇU ===== */
+  .bandeau-apercu {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+    background: var(--bordeaux); color: var(--creme);
+    text-align: center; font-size: 12px; letter-spacing: .12em;
+    padding: 6px 12px; text-transform: uppercase;
+  }
+
+  /* ===== MENU LATÉRAL ===== */
+  aside {
+    width: 250px; min-height: 100vh;
+    background: var(--bordeaux);
+    color: var(--creme);
+    padding: 28px 22px;
+    display: flex; flex-direction: column;
+    flex-shrink: 0;
+  }
+  .logo-bloc { margin-bottom: 40px; padding-top: 20px; }
+  .logo-nom { font-size: 22px; font-weight: 600; letter-spacing: .14em; }
+  .logo-sous {
+    font-size: 10px; letter-spacing: .34em; margin-top: 4px;
+    color: var(--tan); font-weight: 500;
+  }
+  .menu-titre {
+    font-size: 10px; text-transform: uppercase; letter-spacing: .2em;
+    color: rgba(249,246,242,.55); margin-bottom: 12px;
+  }
+  nav { display: flex; flex-direction: column; gap: 4px; }
+  nav button {
+    all: unset; cursor: pointer;
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px; border-radius: 12px;
+    font-size: 14px; color: rgba(249,246,242,.82);
+    transition: background .15s;
+  }
+  nav button:hover { background: rgba(249,246,242,.08); }
+  nav button.actif {
+    background: var(--creme); color: var(--bordeaux-fonce); font-weight: 600;
+  }
+  nav .icone { font-size: 16px; width: 20px; text-align: center; }
+  .equipe { margin-top: auto; padding-top: 24px; border-top: 1px solid rgba(249,246,242,.18); }
+  .membre { display: flex; align-items: center; gap: 10px; font-size: 13px; margin-bottom: 12px; }
+  .initiales {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 12px; color: #fff;
+  }
+
+  /* ===== CONTENU ===== */
+  .contenu { flex: 1; padding: 64px 36px 36px; min-width: 0; }
+  header.page {
+    display: flex; flex-wrap: wrap; justify-content: space-between;
+    align-items: center; gap: 16px; margin-bottom: 30px;
+  }
+  .fil { font-size: 12px; letter-spacing: .08em; color: var(--gris-doux); text-transform: uppercase; }
+  h1 { font-size: 30px; font-weight: 600; margin-top: 4px; }
+  .sous-titre { font-size: 13px; color: var(--gris-doux); margin-top: 4px; }
+  .boite-jour {
+    background: #fff; border: 1px solid var(--tan-clair);
+    border-radius: 16px; padding: 14px 20px; font-size: 13px;
+    box-shadow: 0 2px 10px rgba(139,15,61,.05);
+  }
+  .boite-jour .etiquette { font-size: 10px; text-transform: uppercase; letter-spacing: .18em; color: var(--tan); }
+  .boite-jour .date { font-weight: 600; margin-top: 2px; }
+  .boite-jour .etat { font-size: 11px; color: var(--sauge); margin-top: 3px; }
+
+  /* ===== CARTES KPI ===== */
+  .grille-kpi {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 18px; margin-bottom: 26px;
+  }
+  .carte {
+    background: #fff; border-radius: 18px; padding: 22px;
+    border: 1px solid rgba(139,15,61,.07);
+    box-shadow: 0 3px 14px rgba(58,46,51,.06);
+    position: relative; overflow: hidden;
+  }
+  .carte::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: var(--sauge);
+  }
+  .carte.bordeaux::before { background: var(--bordeaux); }
+  .carte.tan::before { background: var(--tan); }
+  .carte-tete {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; color: var(--gris-doux); font-weight: 500;
+  }
+  .pastille-icone {
+    width: 38px; height: 38px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px;
+  }
+  .pastille.sauge { background: var(--sauge-clair); color: #8B0F3D; }
+  .pastille.bordeaux { background: #EDF0E4; color: #6E7A4F; }
+  .pastille.tan { background: var(--tan-clair); color: #8A5F3B; }
+  .valeur { font-size: 34px; font-weight: 700; margin-top: 12px; color: var(--encre); }
+  .valeur.bordeaux { color: var(--bordeaux-fonce); }
+  .detail { font-size: 12px; color: var(--gris-doux); margin-top: 6px; }
+  a.lien-envelope { text-decoration: none; }
+  .puce-rdv {
+    display: block; border-radius: 8px; padding: 5px 10px;
+    font-size: 11.5px; font-weight: 600; margin-top: 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* ===== BLOC BAS ===== */
+  .grille-bas { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
+  .panneau {
+    background: #fff; border-radius: 18px; padding: 24px;
+    border: 1px solid rgba(139,15,61,.07);
+    box-shadow: 0 3px 14px rgba(58,46,51,.06);
+  }
+  .panneau-tete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .panneau-titre { font-size: 16px; font-weight: 600; }
+  .voir-tout { font-size: 12.5px; color: var(--bordeaux-fonce); text-decoration: none; font-weight: 600; }
+  .tache { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--creme); font-size: 14px; }
+  .tache:last-child { border-bottom: none; }
+  .case {
+    width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0;
+    border: 2px solid var(--sauge);
+  }
+  .case.faite { background: var(--sauge); position: relative; }
+  .case.faite::after {
+    content: "✓"; color: #fff; font-size: 12px;
+    position: absolute; top: -1px; left: 3px;
+  }
+  .tache.faite { text-decoration: line-through; color: var(--gris-doux); }
+  .badge-personne {
+    margin-left: auto; font-size: 10.5px; padding: 3px 10px; border-radius: 999px;
+    color: #fff; font-weight: 600;
+  }
+  .rdv-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--creme); font-size: 13.5px; align-items: baseline; }
+  .rdv-item:last-child { border-bottom: none; }
+  .rdv-heure { color: var(--bordeaux-fonce); font-weight: 700; min-width: 46px; }
+  .bouton-principal {
+    all: unset; cursor: pointer;
+    background: var(--bordeaux); color: var(--creme);
+    border-radius: 12px; padding: 11px 20px; font-size: 13px; font-weight: 600;
+    margin-top: 16px; display: inline-block;
+  }
+  .bouton-secondaire {
+    background: var(--sauge-clair); color: #8B0F3D;
+  }
+  .note-licence {
+    margin-top: 26px; font-size: 11.5px; color: var(--gris-doux);
+    background: var(--sauge-clair); border-radius: 12px; padding: 12px 16px; line-height: 1.5;
+  }
+  @media (max-width: 900px) {
+    aside { display: none; }
+    .grille-bas { grid-template-columns: 1fr; }
+    .contenu { padding: 60px 18px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bandeau-apercu">Aperçu du nouveau design — La Vue est Belle · aucune donnée réelle n'est modifiée</div>
+
+<aside>
+  <div class="logo-bloc">
+    <div class="logo-nom">PILOTAGE</div>
+    <div class="logo-sous">MAGASIN</div>
+  </div>
+
+  <div class="menu-titre">Espace de travail</div>
+  <nav>
+    <button class="actif"><span class="icone">⌂</span> Accueil</button>
+    <button><span class="icone">✓</span> Tâches</button>
+    <button><span class="icone">✎</span> Notes</button>
+    <button><span class="icone">▦</span> Agenda</button>
+    <button><span class="icone">◔</span> Performances</button>
+    <button><span class="icone">☺</span> Collaborateurs</button>
+  </nav>
+
+  <div class="equipe">
+    <div class="menu-titre">Équipe</div>
+    <div class="membre"><span class="initiales" style="background:#A66B45">C</span> Christophe</div>
+    <div class="membre"><span class="initiales" style="background:#299D68">A</span> Arthur</div>
+    <div class="membre"><span class="initiales" style="background:#9461CE">L</span> Lilou</div>
+  </div>
+</aside>
+
+<div class="contenu">
+  <header class="page">
+    <div>
+      <div class="fil">Espace de gestion / Accueil</div>
+      <h1>Accueil</h1>
+      <p class="sous-titre">Bienvenue sur votre espace de pilotage.</p>
+    </div>
+    <div class="boite-jour">
+      <div class="etiquette">Aujourd'hui</div>
+      <div class="date">jeudi 11 décembre 2026</div>
+      <div class="etat">● Données à jour</div>
+    </div>
+  </header>
+
+  <div class="grille-kpi">
+    <div class="carte bordeaux">
+      <div class="carte-tete">
+        Mails à traiter
+        <a class="lien-envelope" href="#" title="Ouvrir la boîte mail"><span class="pastille-icone pastille bordeaux">✉</span></a>
+      </div>
+      <div class="valeur bordeaux">6</div>
+      <div class="detail">Non lus dans la boîte du magasin</div>
+    </div>
+
+    <div class="carte">
+      <div class="carte-tete">
+        Prochains RDV
+        <span class="pastille-icone pastille sauge">📅</span>
+      </div>
+      <div class="valeur">3</div>
+      <div style="margin-top:8px">
+        <span class="puce-rdv" style="background:#3F51B5;color:#fff">11/12 14:30 · Dupont Marie</span>
+        <span class="puce-rdv" style="background:#9AA475;color:#fff">12/12 09:00 · Essayage verres</span>
+        <span class="puce-rdv" style="background:#C9966A;color:#fff">12/12 16:15 · Martin Julie</span>
+      </div>
+    </div>
+
+    <div class="carte tan">
+      <div class="carte-tete">
+        Chiffre d'affaires
+        <span class="pastille-icone pastille tan">€</span>
+      </div>
+      <div class="valeur">467,00 €</div>
+      <div class="detail">Ventes du 10/12/2026</div>
+    </div>
+
+    <div class="carte">
+      <div class="carte-tete">
+        Cumul mois
+        <span class="pastille-icone pastille sauge">↗</span>
+      </div>
+      <div class="valeur">2 962,09 €</div>
+      <div class="detail">Cumul du mois en cours</div>
+    </div>
+  </div>
+
+  <div class="grille-bas">
+    <div class="panneau">
+      <div class="panneau-tete">
+        <div class="panneau-titre">Tâches du magasin</div>
+        <a class="voir-tout" href="#">Tout voir →</a>
+      </div>
+      <div class="tache"><span class="case"></span> Contrôler les commandes fournisseurs <span class="badge-personne" style="background:#A66B45">Christophe</span></div>
+      <div class="tache"><span class="case"></span> Appeler les clients en attente <span class="badge-personne" style="background:#299D68">Arthur</span></div>
+      <div class="tache faite"><span class="case faite"></span> Préparer les rendez-vous de demain <span class="badge-personne" style="background:#9461CE">Lilou</span></div>
+      <button class="bouton-principal">+ Nouvelle tâche</button>
+      <button class="bouton-principal bouton-secondaire" style="margin-left:8px">+ Ajouter une note</button>
+    </div>
+
+    <div class="panneau">
+      <div class="panneau-tete">
+        <div class="panneau-titre">Agenda du jour</div>
+        <a class="voir-tout" href="#">Agenda →</a>
+      </div>
+      <div class="rdv-item"><span class="rdv-heure">14:30</span> Dupont Marie — essayage</div>
+      <div class="rdv-item"><span class="rdv-heure">16:00</span> Réception livraison</div>
+      <div class="rdv-item"><span class="rdv-heure">17:15</span> Bernard Paul — réglage</div>
+    </div>
+  </div>
+
+  <div class="note-licence">
+    <strong>Note sur la police :</strong> Futura PT est une police commerciale (licence payante).
+    Cet aperçu utilise <strong>Jost</strong>, son équivalent gratuit sur Google Fonts, très proche.
+    Si Futura PT est installée sur votre ordinateur, elle sera utilisée en priorité ; sinon Jost prend le relais automatiquement.
+    Si vous possédez une licence Futura PT, nous pourrons l'installer sur le dashboard.
+  </div>
+</div>
+
+</body>
+</html>
