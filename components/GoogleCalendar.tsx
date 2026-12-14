@@ -229,7 +229,7 @@ export default function GoogleCalendar() {
           <div className="min-w-36 text-center font-semibold capitalize">{monthLabel(month)}</div>
           <button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))} className="rounded-lg border px-3 py-2 hover:bg-slate-50" aria-label="Mois suivant">›</button>
           <button onClick={() => setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))} className="rounded-lg border px-3 py-2 text-sm hover:bg-slate-50">Aujourd'hui</button>
-          <button onClick={() => openNew()} className="rounded-lg bg-[#203647] px-4 py-2 text-sm text-white hover:bg-[#304b60]">+ Rendez-vous</button>
+          <button onClick={() => openNew()} className="rounded-lg bg-[#8B0F3D] px-4 py-2 text-sm text-white hover:bg-[#6E0B30]">+ Rendez-vous</button>
         </div>
       </div>
 
@@ -263,7 +263,7 @@ export default function GoogleCalendar() {
                   return (
                     <div key={dateKey(day)} onDoubleClick={() => openNew(day)} className={`min-h-28 border-b border-r border-slate-100 p-1.5 ${index % 7 === 6 ? "border-r-0" : ""} ${sameMonth ? "bg-white" : "bg-slate-50/70"}`}>
                       <div className="mb-1 flex items-center justify-between">
-                        <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs ${today ? "bg-[#203647] font-bold text-white" : sameMonth ? "text-slate-700" : "text-slate-400"}`}>{day.getDate()}</span>
+                        <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs ${today ? "bg-[#8B0F3D] font-bold text-white" : sameMonth ? "text-slate-700" : "text-slate-400"}`}>{day.getDate()}</span>
                         <button onClick={() => openNew(day)} className="rounded px-1 text-slate-300 hover:bg-slate-100 hover:text-slate-700" title="Ajouter un rendez-vous ce jour">+</button>
                       </div>
                       <div className="space-y-1">
@@ -292,7 +292,7 @@ export default function GoogleCalendar() {
               <div className="truncate text-sm font-medium">{event.summary || "(Sans titre)"}</div>
               <div className="text-xs text-slate-500">{eventStart(event)?.toLocaleString("fr-FR", { weekday: "short", day: "2-digit", month: "short", hour: event.start?.dateTime ? "2-digit" : undefined, minute: event.start?.dateTime ? "2-digit" : undefined })} · {event.calendarName}</div>
             </div>
-            {calendars.find(c => c.id === event.calendarId)?.accessRole !== "reader" && <button onClick={() => openEdit(event)} className="text-xs text-blue-700 hover:underline">Modifier</button>}
+            {calendars.find(c => c.id === event.calendarId)?.accessRole !== "reader" && <button onClick={() => openEdit(event)} className="text-xs font-medium text-[#8B0F3D] hover:underline">Modifier</button>}
           </div>
         ))}
         {visibleEvents.length === 0 && !loading && <p className="text-sm text-slate-500">Aucun rendez-vous dans la période affichée.</p>}
@@ -330,7 +330,7 @@ export default function GoogleCalendar() {
               <div>{editing && <button onClick={deleteEvent} disabled={saving} className="rounded-lg border border-red-200 px-4 py-2 text-sm text-red-700 hover:bg-red-50">Supprimer</button>}</div>
               <div className="flex gap-2">
                 <button onClick={() => setModalOpen(false)} className="rounded-lg border px-4 py-2 text-sm">Annuler</button>
-                <button onClick={saveEvent} disabled={saving || !form.summary.trim()} className="rounded-lg bg-[#203647] px-4 py-2 text-sm text-white disabled:opacity-50">{saving ? "Enregistrement..." : "Enregistrer"}</button>
+                <button onClick={saveEvent} disabled={saving || !form.summary.trim()} className="rounded-lg bg-[#8B0F3D] px-4 py-2 text-sm text-white disabled:opacity-50">{saving ? "Enregistrement..." : "Enregistrer"}</button>
               </div>
             </div>
           </div>
