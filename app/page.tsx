@@ -444,17 +444,17 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen bg-[#F5F6F8] text-[#20252D] flex">
+    <main className="min-h-screen bg-[#F9F6F2] text-[#3A2E33] flex">
       {/* MENU LATÉRAL */}
-      <aside className="w-60 bg-[#17212B] text-white min-h-screen p-5 hidden md:flex flex-col">
+      <aside className="w-60 bg-[#8B0F3D] text-[#F9F6F2] min-h-screen p-5 hidden md:flex flex-col">
         <div className="mb-10">
           <div className="text-xl font-bold tracking-wide">PILOTAGE</div>
-          <div className="text-xs text-slate-400 tracking-[.25em] mt-1">
+          <div className="text-xs text-[#C9966A] tracking-[.25em] mt-1 font-medium">
             MAGASIN
           </div>
         </div>
 
-        <div className="text-xs uppercase text-slate-500 mb-3">
+        <div className="text-xs uppercase text-[#F9F6F2]/60 mb-3">
           Espace de travail
         </div>
 
@@ -465,8 +465,8 @@ export default function Home() {
               onClick={() => setSection(item.name)}
               className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition ${
                 section === item.name
-                  ? "bg-[#304353] text-white"
-                  : "text-slate-300 hover:bg-[#263644]"
+                  ? "bg-[#F9F6F2] text-[#8B0F3D] font-semibold"
+                  : "text-[#F9F6F2]/80 hover:bg-[#F9F6F2]/10"
               }`}
             >
               <span className="text-lg w-5">{item.icon}</span>
@@ -475,8 +475,8 @@ export default function Home() {
           ))}
         </nav>
 
-        <div className="mt-auto pt-8 border-t border-slate-700">
-          <div className="text-xs text-slate-400 mb-3">ÉQUIPE</div>
+        <div className="mt-auto pt-8 border-t border-[#F9F6F2]/20">
+          <div className="text-xs text-[#F9F6F2]/60 mb-3">ÉQUIPE</div>
 
           {collaborators.map((person) => (
             <div
@@ -499,23 +499,23 @@ export default function Home() {
       <section className="flex-1 min-w-0 p-5 md:p-9">
         <header className="flex flex-wrap justify-between items-center gap-4 mb-8">
           <div>
-            <div className="text-sm text-slate-500">
+            <div className="text-sm text-[#8C8189]">
               Espace de gestion / {section}
             </div>
 
             <h1 className="text-3xl font-bold mt-1">{section}</h1>
 
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-[#8C8189] mt-1">
               Bienvenue sur votre espace de pilotage.
             </p>
           </div>
 
-          <div className="bg-white rounded-xl px-4 py-3 shadow-sm text-sm">
-            <div className="text-slate-500 text-xs">Aujourd'hui</div>
+          <div className="bg-white rounded-xl px-4 py-3 shadow-sm text-sm border border-[#F6EAE0]">
+            <div className="text-[#C9966A] text-xs uppercase tracking-wider">Aujourd'hui</div>
 
             <div className="font-semibold">{today}</div>
 
-            <div className="text-xs text-green-700 mt-1">
+            <div className="text-xs text-[#7A8358] mt-1">
               {saveStatus}
             </div>
           </div>
@@ -536,7 +536,7 @@ export default function Home() {
 
                 <button
                   onClick={() => window.location.reload()}
-                  className="mt-5 bg-[#203647] text-white rounded-xl px-5 py-3 text-sm"
+                  className="mt-5 bg-[#8B0F3D] text-white rounded-xl px-5 py-3 text-sm"
                 >
                   Réessayer
                 </button>
@@ -562,6 +562,9 @@ export default function Home() {
                         stats.mailsError || "Non lus dans la boîte du magasin",
                       icon: "✉",
                       href: "https://mail.google.com/mail/u/0/#inbox",
+                      accentBorder: "border-t-[#8B0F3D]",
+                      pastille: "bg-[#F5E2EA] text-[#8B0F3D]",
+                      valueClass: "text-[#8B0F3D]",
                       lines: [] as string[],
                       eventLines: [] as EventLine[],
                     },
@@ -584,6 +587,9 @@ export default function Home() {
                             foreground: event.foreground,
                           })
                         ),
+                      accentBorder: "border-t-[#9AA475]",
+                      pastille: "bg-[#EDF0E4] text-[#5F6A45]",
+                      valueClass: "",
                     },
                     {
                       label: "Chiffre d'affaires",
@@ -596,6 +602,9 @@ export default function Home() {
                         : "Données à venir",
                       icon: "€",
                       href: "",
+                      accentBorder: "border-t-[#C9966A]",
+                      pastille: "bg-[#F6EAE0] text-[#8A5F3B]",
+                      valueClass: "",
                       lines: [] as string[],
                       eventLines: [] as EventLine[],
                     },
@@ -608,15 +617,18 @@ export default function Home() {
                       detail: "Cumul du mois en cours",
                       icon: "↗",
                       href: "",
+                      accentBorder: "border-t-[#9AA475]",
+                      pastille: "bg-[#EDF0E4] text-[#5F6A45]",
+                      valueClass: "",
                       lines: [] as string[],
                       eventLines: [] as EventLine[],
                     },
                   ].map((card) => (
                     <div
                       key={card.label}
-                      className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100"
+                      className={`bg-white rounded-2xl p-5 shadow-sm border border-t-4 border-[#F0EBE3] ${card.accentBorder}`}
                     >
-                      <div className="flex justify-between text-slate-500 text-sm">
+                      <div className="flex justify-between items-start text-[#8C8189] text-sm font-medium">
                         {card.label}
                         {card.href ? (
                           <a
@@ -624,16 +636,20 @@ export default function Home() {
                             target="_blank"
                             rel="noopener noreferrer"
                             title="Ouvrir la boîte mail"
-                            className="text-xl hover:opacity-70"
+                            className={`flex h-9 w-9 items-center justify-center rounded-xl text-[17px] hover:opacity-80 ${card.pastille}`}
                           >
                             {card.icon}
                           </a>
                         ) : (
-                          <span className="text-xl">{card.icon}</span>
+                          <span
+                            className={`flex h-9 w-9 items-center justify-center rounded-xl text-[17px] ${card.pastille}`}
+                          >
+                            {card.icon}
+                          </span>
                         )}
                       </div>
 
-                      <div className="text-3xl font-bold mt-3">
+                      <div className={`text-3xl font-bold mt-3 ${card.valueClass}`}>
                         {card.value}
                       </div>
 
@@ -654,13 +670,13 @@ export default function Home() {
                             ))}
                           </div>
                         ) : card.lines.length ? (
-                          <div className="text-xs text-slate-400">
+                          <div className="text-xs text-[#8C8189]">
                             {card.lines.map((line) => (
                               <div key={line}>{line}</div>
                             ))}
                           </div>
                         ) : (
-                          <div className="text-xs text-slate-400">
+                          <div className="text-xs text-[#8C8189]">
                             {card.detail}
                           </div>
                         )}
@@ -743,7 +759,7 @@ export default function Home() {
 
                       <button
                         onClick={() => setSection("Tâches")}
-                        className="text-sm text-blue-700"
+                        className="text-sm font-semibold text-[#8B0F3D]"
                       >
                         Tout voir →
                       </button>
@@ -753,13 +769,13 @@ export default function Home() {
                       {tasks.slice(0, 5).map((task) => (
                         <div
                           key={task.id}
-                          className="flex items-center gap-3 border-b border-slate-100 pb-3"
+                          className="flex items-center gap-3 border-b border-[#F0EBE3] pb-3"
                         >
                           <input
                             type="checkbox"
                             checked={task.done}
                             onChange={() => toggleTask(task.id)}
-                            className="w-5 h-5 accent-blue-700"
+                            className="w-5 h-5 accent-[#8B0F3D]"
                           />
 
                           <span
@@ -789,7 +805,7 @@ export default function Home() {
                     {notes.slice(0, 3).map((note, i) => (
                       <div
                         key={i}
-                        className="text-sm bg-slate-50 p-3 rounded-xl mb-2"
+                        className="text-sm bg-[#F9F6F2] p-3 rounded-xl mb-2"
                       >
                         {note}
                       </div>
@@ -797,7 +813,7 @@ export default function Home() {
 
                     <button
                       onClick={() => setSection("Notes")}
-                      className="text-sm text-blue-700 mt-2"
+                      className="text-sm font-semibold text-[#8B0F3D] mt-2"
                     >
                       Accéder aux notes →
                     </button>
@@ -837,7 +853,7 @@ export default function Home() {
 
                   <button
                     onClick={addTask}
-                    className="bg-[#203647] text-white rounded-xl px-5 py-3 text-sm"
+                    className="bg-[#8B0F3D] text-white rounded-xl px-5 py-3 text-sm"
                   >
                     + Ajouter
                   </button>
@@ -858,7 +874,7 @@ export default function Home() {
                         checked={task.done}
                         onChange={() => toggleTask(task.id)}
                         aria-label={`Marquer « ${task.title} » comme ${task.done ? "non terminée" : "terminée"}`}
-                        className="w-5 h-5 accent-blue-700"
+                        className="w-5 h-5 accent-[#8B0F3D]"
                       />
 
                       <span
@@ -926,7 +942,7 @@ export default function Home() {
 
                 <button
                   onClick={addNote}
-                  className="bg-[#203647] text-white rounded-xl px-5 py-3 text-sm mt-3 mb-6"
+                  className="bg-[#8B0F3D] text-white rounded-xl px-5 py-3 text-sm mt-3 mb-6"
                 >
                   + Ajouter une note
                 </button>
@@ -934,7 +950,7 @@ export default function Home() {
                 {notes.map((note, i) => (
                   <div
                     key={i}
-                    className="bg-slate-50 rounded-xl p-4 mb-3 text-sm flex justify-between gap-3"
+                    className="bg-[#F9F6F2] rounded-xl p-4 mb-3 text-sm flex justify-between gap-3"
                   >
                     <span>{note}</span>
 
@@ -966,7 +982,7 @@ export default function Home() {
                   {collaborators.map((person) => (
                     <div
                       key={person.name}
-                      className="rounded-xl bg-slate-50 p-5"
+                      className="rounded-xl bg-[#F9F6F2] p-5"
                     >
                       <div
                         style={{ backgroundColor: person.color }}
