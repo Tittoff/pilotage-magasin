@@ -25,7 +25,33 @@ envoyé par votre logiciel de gestion par email et l'intègre dans le dashboard.
    articles du JJ/MM/AAAA au JJ/MM/AAAA »), puis dans le nom du fichier, la colonne
    « date »/« jour » du tableau, puis la date de réception. L'objet de l'email et le nom du
    fichier sont aussi enregistrés dans le payload pour faciliter les diagnostics.
-6. **Envoi vers le dashboard** : envoie le tout vers `/api/ingest/daily`, sécurisé par un jeton.
+6. **A ingérer ?** : si le mail est ignoré (CA d'un dimanche ou d'un lundi), il part
+   directement au marquage « lu » ; sinon il continue vers l'envoi.
+7. **Envoi vers le dashboard** : envoie le tout vers `/api/ingest/daily`, sécurisé par un jeton.
+8. **Marquer le mail comme lu (CA)** : demande au dashboard de marquer l'email traité
+   comme lu dans Gmail (recherche par objet + date du CA).
+
+Le magasin étant fermé le **dimanche et le lundi**, les mails dont le CA porte sur un
+dimanche ou un lundi sont **ignorés** (rien n'est enregistré) : en arrivant le mardi,
+le dashboard affiche donc le CA du samedi.
+
+## Branche « Suivi tiers-payants »
+
+Le même déclencheur alimente une seconde branche pour les emails dont l'objet contient
+« **Suivi tiers-payants** » :
+
+1. **Sujet contient Suivi tiers-payants ?** : aiguille les emails vers cette branche.
+2. **Selection piece jointe xlsx TP / Lecture xlsx TP** : extrait le fichier `.xlsx`.
+3. **Formatage tiers-payants** : lit le tableau **« Tiers-payants en attente »**
+   (date d'impression, puis chaque ligne de paiement : date, assuré, reste à payer,
+   n° de facture) et ignore les lignes « Total ... ».
+4. **Envoi vers le dashboard (tiers-payants)** : envoie l'instantané vers
+   `/api/ingest/tiers-payants` (table D1 `tiers_payants`).
+5. **Marquer le mail comme lu (tiers-payants)** : marque l'email traité comme lu.
+
+Le dashboard affiche ensuite un panneau **« Tiers-payants à relancer »** sur l'accueil :
+les paiements en attente de **plus de 10 jours** (nom, date, montant, nombre de jours),
+avec le total en attente toutes durées.
 
 Le dashboard calcule ensuite automatiquement :
 
@@ -63,7 +89,8 @@ npx.cmd wrangler d1 migrations apply pilotage-magasin-db --remote
 
 1. Ouvrez n8n → menu **⋮** (ou **Workflows**) → **Import from file**.
 2. Sélectionnez `pilotage-magasin-daily.json` (ce dossier).
-3. Le workflow apparaît avec 5 blocs en ligne.
+3. Le workflow apparaît avec 14 blocs (branche CA en haut, branche
+   « Suivi tiers-payants » en dessous).
 
 ### 4. Configurer les 2 éléments à personnaliser
 
@@ -73,9 +100,11 @@ npx.cmd wrangler d1 migrations apply pilotage-magasin-db --remote
   - Utilisateur : l'adresse Gmail qui reçoit le fichier.
   - Mot de passe : un **mot de passe d'application** Gmail (à créer sur
     https://myaccount.google.com/apppasswords — ce n'est pas le mot de passe habituel).
-- **Bloc « Envoi vers le dashboard »** : remplacez
+- **Blocs d'envoi vers le dashboard** : remplacez
   `REMPLACER_PAR_VOTRE_JETON_INGEST` (header `x-ingest-token`) par la valeur
-  de `INGEST_TOKEN` créée à l'étape 2.
+  de `INGEST_TOKEN` créée à l'étape 2, dans les 4 blocs : « Envoi vers le dashboard »,
+  « Marquer le mail comme lu (CA) », « Envoi vers le dashboard (tiers-payants) »
+  et « Marquer le mail comme lu (tiers-payants) ».
 
 ### 5. Activer et tester
 
@@ -92,8 +121,14 @@ npx.cmd wrangler d1 migrations apply pilotage-magasin-db --remote
 
 ## Notes
 
-- Le workflow marque les emails traités comme « lus » ; un email sans pièce
-  jointe `.xlsx` est ignoré.
+- **Marquage « lu »** : le déclencheur ne marque plus les emails comme lus
+  (`postProcessAction: unread`). Seuls les emails effectivement traités par le
+  dashboard (CA importé, ou CA ignoré car dimanche/lundi, ou tiers-payants importé)
+  sont marqués lus, via l'API `/api/ingest/mail-mark-read` qui utilise le compte
+  Google connecté au dashboard. Les autres emails (factures, notifications...) restent
+  **non lus**. Cela suppose que le compte Google connecté au dashboard est celui qui
+  reçoit ces emails ; sinon le marquage ne trouve simplement aucun message.
+- Un email sans pièce jointe `.xlsx` est ignoré.
 - **Date des ventes** : confirmé — la 2ᵉ date de l'objet est le jour d'envoi,
   la 1ʳᵉ est le jour des ventes (la veille). À vérifier avec un vrai fichier :
   si les montants du tableau représentent le **cumul de toute la période**

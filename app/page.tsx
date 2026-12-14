@@ -48,6 +48,25 @@ type Task = {
 
 type EventLine = { text: string; color: string; foreground: string };
 
+type TierRow = {
+  date: string;
+  assure: string;
+  facture: string;
+  reste: number;
+  daysWaiting: number;
+  aRelancer: boolean;
+};
+
+type TiersData = {
+  printDate: string | null;
+  items: TierRow[];
+  summary: {
+    totalEnAttente: number;
+    nbARelancer: number;
+    montantARelancer: number;
+  };
+};
+
 type StoreData = {
   tasks: Task[];
   notes: string[];
@@ -106,6 +125,8 @@ export default function Home() {
     mailsError: "",
     nextEvents: [],
   });
+
+  const [tiers, setTiers] = useState<TiersData | null>(null);
 
   const lastSaved = useRef("");
 
@@ -205,11 +226,13 @@ export default function Home() {
     let active = true;
 
     const loadStats = async () => {
-      const [metricsRes, mailsRes, upcomingRes] = await Promise.allSettled([
-        fetch("/api/metrics", { cache: "no-store" }),
-        fetch("/api/google/mail-unread", { cache: "no-store" }),
-        fetch("/api/google/upcoming", { cache: "no-store" }),
-      ]);
+      const [metricsRes, mailsRes, upcomingRes, tiersRes] =
+        await Promise.allSettled([
+          fetch("/api/metrics", { cache: "no-store" }),
+          fetch("/api/google/mail-unread", { cache: "no-store" }),
+          fetch("/api/google/upcoming", { cache: "no-store" }),
+          fetch("/api/tiers-payants", { cache: "no-store" }),
+        ]);
 
       if (!active) return;
 
@@ -293,6 +316,14 @@ export default function Home() {
         });
 
         setStats((current) => ({ ...current, nextEvents: events }));
+      }
+
+      if (tiersRes.status === "fulfilled" && tiersRes.value.ok) {
+        const data = (await tiersRes.value.json()) as TiersData;
+
+        if (active && data && Array.isArray(data.items)) {
+          setTiers(data);
+        }
       }
     };
 
@@ -652,6 +683,70 @@ export default function Home() {
                       </div>
                     </div>
                   ))}
+                </div>
+
+                {/* TIERS-PAYANTS À RELANCER */}
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-t-4 border-t-[#8B0F3D] border-[#F0EBE3] mb-5">
+                  <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <h2 className="font-bold text-lg">
+                      Tiers-payants à relancer
+                    </h2>
+
+                    {tiers && (
+                      <span className="text-sm text-[#8C8189]">
+                        {tiers.summary.nbARelancer > 0
+                          ? `${tiers.summary.nbARelancer} paiement(s) en attente de plus de 10 jours`
+                          : "Aucun paiement en attente de plus de 10 jours"}
+                      </span>
+                    )}
+                  </div>
+
+                  {!tiers ? (
+                    <p className="text-sm text-[#8C8189]">
+                      Aucune donnée tiers-payants importée pour le moment.
+                    </p>
+                  ) : tiers.summary.nbARelancer === 0 ? (
+                    <p className="text-sm text-[#7A8358]">
+                      ✓ Rien à relancer aujourd&apos;hui.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="space-y-2">
+                        {tiers.items
+                          .filter((item) => item.aRelancer)
+                          .map((item) => (
+                            <div
+                              key={`${item.date}-${item.facture}-${item.assure}`}
+                              className="flex flex-wrap items-center gap-3 text-sm border-b border-[#F0EBE3] pb-2 last:border-0"
+                            >
+                              <span className="font-semibold flex-1 min-w-40 truncate">
+                                {item.assure}
+                              </span>
+
+                              <span className="text-xs text-[#8C8189]">
+                                {formatFrDate(item.date)} · {item.facture}
+                              </span>
+
+                              <span className="font-semibold text-[#8B0F3D]">
+                                {eurFormat.format(item.reste)}
+                              </span>
+
+                              <span className="text-xs bg-[#F5E2EA] text-[#8B0F3D] font-semibold rounded-full px-2.5 py-1">
+                                {item.daysWaiting} j
+                              </span>
+                            </div>
+                          ))}
+                      </div>
+
+                      <p className="text-xs text-[#8C8189] mt-3">
+                        Total en attente (tous délais) :{" "}
+                        {eurFormat.format(tiers.summary.totalEnAttente)}
+                        {tiers.printDate
+                          ? ` · situation du ${formatFrDate(tiers.printDate)}`
+                          : ""}
+                      </p>
+                    </>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
