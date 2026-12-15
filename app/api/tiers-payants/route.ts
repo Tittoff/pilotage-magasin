@@ -17,6 +17,12 @@ type Row = {
 // Delai (en jours) au-dela duquel un paiement en attente doit etre relance
 const SEUIL_RELANCE_JOURS = 10;
 
+// Cle stable d'une ligne de paiement (facture + date + assure), utilisee
+// pour rattacher les commentaires de relance meme apres un nouvel import.
+function rowKey(row: { facture: string; date: string; assure: string }) {
+  return `${row.facture}|${row.date}|${row.assure}`;
+}
+
 export async function GET() {
   try {
     const { env } = getCloudflareContext();
@@ -55,6 +61,25 @@ export async function GET() {
         ? (payload as { printDate?: unknown }).printDate
         : null;
 
+    // Commentaires de relance enregistres par le magasin ("relancee le ...").
+    let comments: Record<string, { comment: string; updatedAt: string }> = {};
+    try {
+      const commentsResult = await runtime.pilotage_magasin_db
+        .prepare(
+          "SELECT row_key, comment, updated_at FROM tiers_payant_commentaires"
+        )
+        .all<{ row_key: string; comment: string; updated_at: string }>();
+
+      for (const row of commentsResult.results ?? []) {
+        comments[row.row_key] = {
+          comment: row.comment,
+          updatedAt: row.updated_at,
+        };
+      }
+    } catch (commentError) {
+      console.error("Erreur lecture commentaires relance :", commentError);
+    }
+
     const items = (Array.isArray(rows) ? rows : [])
       .filter(
         (row): row is Row =>
@@ -78,6 +103,17 @@ export async function GET() {
           reste: Number(row.reste) || 0,
           daysWaiting,
           aRelancer: daysWaiting > SEUIL_RELANCE_JOURS,
+        };
+      })
+      .map((item) => {
+        const key = rowKey(item);
+        const commentInfo = comments[key];
+
+        return {
+          ...item,
+          rowKey: key,
+          comment: commentInfo?.comment ?? "",
+          commentUpdatedAt: commentInfo?.updatedAt ?? null,
         };
       })
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
