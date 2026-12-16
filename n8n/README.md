@@ -5,7 +5,10 @@ envoyé par votre logiciel de gestion par email et l'intègre dans le dashboard.
 
 ## Fonctionnement
 
-1. **Nouvel email** : surveille la boîte Gmail du logiciel de gestion (déclencheur IMAP).
+1. **Nouvel email** : surveille le dossier Gmail **« TRAITES-AUTO »** de la boîte du
+   logiciel de gestion (déclencheur IMAP) et **marque lu** chaque email reçu
+   (`postProcessAction: read`) — seuls les emails du dossier sont donc marqués lus,
+   jamais vos emails personnels.
 2. **Sujet contient CA par articles ?** : n'exécute la suite que si l'objet de l'email
    contient « CA par articles » — les autres emails (factures, notifications...) sont ignorés,
    ce qui permet d'ajouter d'autres workflows avec des objets différents.
@@ -25,11 +28,9 @@ envoyé par votre logiciel de gestion par email et l'intègre dans le dashboard.
    articles du JJ/MM/AAAA au JJ/MM/AAAA »), puis dans le nom du fichier, la colonne
    « date »/« jour » du tableau, puis la date de réception. L'objet de l'email et le nom du
    fichier sont aussi enregistrés dans le payload pour faciliter les diagnostics.
-6. **A ingérer ?** : si le mail est ignoré (CA d'un dimanche ou d'un lundi), il part
-   directement au marquage « lu » ; sinon il continue vers l'envoi.
+6. **A ingérer ?** : si le mail est ignoré (CA d'un dimanche ou d'un lundi), la branche
+   s'arrête là (le déclencheur l'a déjà marqué lu) ; sinon il continue vers l'envoi.
 7. **Envoi vers le dashboard** : envoie le tout vers `/api/ingest/daily`, sécurisé par un jeton.
-8. **Marquer le mail comme lu (CA)** : demande au dashboard de marquer l'email traité
-   comme lu dans Gmail (recherche par objet + date du CA).
 
 Le magasin étant fermé le **dimanche et le lundi**, les mails dont le CA porte sur un
 dimanche ou un lundi sont **ignorés** (rien n'est enregistré) : en arrivant le mardi,
@@ -47,7 +48,6 @@ Le même déclencheur alimente une seconde branche pour les emails dont l'objet 
    n° de facture) et ignore les lignes « Total ... ».
 4. **Envoi vers le dashboard (tiers-payants)** : envoie l'instantané vers
    `/api/ingest/tiers-payants` (table D1 `tiers_payants`).
-5. **Marquer le mail comme lu (tiers-payants)** : marque l'email traité comme lu.
 
 Le dashboard affiche ensuite un panneau **« Tiers-payants à relancer »** sur l'accueil :
 les paiements en attente de **plus de 10 jours** (nom, date, montant, nombre de jours),
@@ -89,8 +89,22 @@ npx.cmd wrangler d1 migrations apply pilotage-magasin-db --remote
 
 1. Ouvrez n8n → menu **⋮** (ou **Workflows**) → **Import from file**.
 2. Sélectionnez `pilotage-magasin-daily.json` (ce dossier).
-3. Le workflow apparaît avec 14 blocs (branche CA en haut, branche
+3. Le workflow apparaît avec 12 blocs (branche CA en haut, branche
    « Suivi tiers-payants » en dessous).
+
+### 3 bis. Créer le libellé Gmail « TRAITES-AUTO » (une seule fois)
+
+1. Dans le **Gmail du logiciel de gestion** (celui connecté à n8n), créez un
+   libellé nommé exactement **`TRAITES-AUTO`** (sans accent) :
+   Paramètres ⚙ → Voir tous les paramètres → Libellés → **Créer un libellé**.
+2. Créez un **filtre** qui range dans ce libellé tous les emails automatiques du
+   logiciel : recherche
+   `from:(lavueestbelle31@gmail.com OR monpartenairesante@livebyoptimum.com)`
+   → **Créer un filtre** → cochez **« Appliquer le libellé »** → `TRAITES-AUTO`
+   (laissez les emails dans la boîte de réception, ne cochez surtout pas
+   « Marquer comme lu » dans le filtre : c'est n8n qui s'en charge).
+3. Les prochains emails du logiciel arriveront donc dans ce dossier, et n8n ne
+   touchera qu'à eux.
 
 ### 4. Configurer les 2 éléments à personnaliser
 
@@ -102,9 +116,10 @@ npx.cmd wrangler d1 migrations apply pilotage-magasin-db --remote
     https://myaccount.google.com/apppasswords — ce n'est pas le mot de passe habituel).
 - **Blocs d'envoi vers le dashboard** : remplacez
   `REMPLACER_PAR_VOTRE_JETON_INGEST` (header `x-ingest-token`) par la valeur
-  de `INGEST_TOKEN` créée à l'étape 2, dans les 4 blocs : « Envoi vers le dashboard »,
-  « Marquer le mail comme lu (CA) », « Envoi vers le dashboard (tiers-payants) »
-  et « Marquer le mail comme lu (tiers-payants) ».
+  de `INGEST_TOKEN` créée à l'étape 2, dans les 2 blocs :
+  « Envoi vers le dashboard » et « Envoi vers le dashboard (tiers-payants) ».
+- **Bloc « Nouvel email » (Mailbox)** : vérifiez que le champ **Mailbox** vaut bien
+  `TRAITES-AUTO` (et plus `INBOX`), avec **Action = Mark as Read**.
 
 ### 5. Activer et tester
 
@@ -121,13 +136,17 @@ npx.cmd wrangler d1 migrations apply pilotage-magasin-db --remote
 
 ## Notes
 
-- **Marquage « lu »** : le déclencheur ne marque plus les emails comme lus
-  (`postProcessAction: unread`). Seuls les emails effectivement traités par le
-  dashboard (CA importé, ou CA ignoré car dimanche/lundi, ou tiers-payants importé)
-  sont marqués lus, via l'API `/api/ingest/mail-mark-read` qui utilise le compte
-  Google connecté au dashboard. Les autres emails (factures, notifications...) restent
-  **non lus**. Cela suppose que le compte Google connecté au dashboard est celui qui
-  reçoit ces emails ; sinon le marquage ne trouve simplement aucun message.
+- **Marquage « lu » par n8n (sans OAuth)** : le déclencheur IMAP surveille le dossier
+  Gmail **`TRAITES-AUTO`** (rempli par un filtre Gmail) et marque **lu** chaque email
+  qu'il y reçoit (`postProcessAction: read`). Comme un libellé Gmail apparaît comme un
+  dossier IMAP, n8n ne voit et ne marque lu **que les emails du logiciel** ; vos emails
+  personnels de la boîte de réception ne sont jamais touchés et restent comptés dans la
+  carte « Mails à traiter ». Aucune connexion Google supplémentaire n'est nécessaire :
+  le mot de passe d'application IMAP existant suffit. Endpoint `/api/ingest/mail-mark-read`
+  supprimé du dashboard (il n'est plus appelé).
+- **Nouveaux types d'emails automatiques** : pour ajouter une future automatisation,
+  complétez le filtre Gmail (ou créez un second filtre vers `TRAITES-AUTO`) puis ajoutez
+  une branche « Sujet contient ... ? » au workflow.
 - Un email sans pièce jointe `.xlsx` est ignoré.
 - **Date des ventes** : confirmé — la 2ᵉ date de l'objet est le jour d'envoi,
   la 1ʳᵉ est le jour des ventes (la veille). À vérifier avec un vrai fichier :

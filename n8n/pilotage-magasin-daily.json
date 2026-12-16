@@ -3,8 +3,8 @@
   "nodes": [
     {
       "parameters": {
-        "mailbox": "INBOX",
-        "postProcessAction": "unread",
+        "mailbox": "TRAITES-AUTO",
+        "postProcessAction": "read",
         "options": {
           "downloadAttachments": true
         }
@@ -163,34 +163,6 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://dashboard.acdcoptique.workers.dev/api/ingest/mail-mark-read",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "x-ingest-token",
-              "value": "REMPLACER_PAR_VOTRE_JETON_INGEST"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ query: $('Formatage pour le dashboard').first().json.mailQuery || '' }) }}",
-        "options": {}
-      },
-      "id": "44c72b88-ce29-4430-8c43-863ad336a037",
-      "name": "Marquer le mail comme lu (CA)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        700,
-        -140
-      ],
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": false,
@@ -289,34 +261,6 @@
         400,
         160
       ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "https://dashboard.acdcoptique.workers.dev/api/ingest/mail-mark-read",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "x-ingest-token",
-              "value": "REMPLACER_PAR_VOTRE_JETON_INGEST"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ query: $('Formatage tiers-payants').first().json.mailQuery || '' }) }}",
-        "options": {}
-      },
-      "id": "fd67d2c6-74b5-4a7b-9768-73353db79a31",
-      "name": "Marquer le mail comme lu (tiers-payants)",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        560,
-        160
-      ],
-      "onError": "continueRegularOutput"
     }
   ],
   "connections": {
@@ -391,24 +335,12 @@
             "index": 0
           }
         ],
-        [
-          {
-            "node": "Marquer le mail comme lu (CA)",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     },
     "Envoi vers le dashboard": {
       "main": [
-        [
-          {
-            "node": "Marquer le mail comme lu (CA)",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     },
     "Sujet contient Suivi tiers-payants ?": {
@@ -458,13 +390,7 @@
     },
     "Envoi vers le dashboard (tiers-payants)": {
       "main": [
-        [
-          {
-            "node": "Marquer le mail comme lu (tiers-payants)",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     }
   },
