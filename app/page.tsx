@@ -55,6 +55,9 @@ type TierRow = {
   reste: number;
   daysWaiting: number;
   aRelancer: boolean;
+  rowKey: string;
+  comment: string;
+  commentUpdatedAt: string | null;
 };
 
 type TiersData = {
@@ -127,6 +130,19 @@ export default function Home() {
   });
 
   const [tiers, setTiers] = useState<TiersData | null>(null);
+
+  // Edition d'une tache existante
+  const [editingTaskId, setEditingTaskId] = useState<number | null>(null);
+  const [editTaskTitle, setEditTaskTitle] = useState("");
+
+  // Edition d'une note existante
+  const [editingNoteIndex, setEditingNoteIndex] = useState<number | null>(null);
+  const [editNoteText, setEditNoteText] = useState("");
+
+  // Commentaires de relance des tiers-payants
+  const [openCommentKey, setOpenCommentKey] = useState<string | null>(null);
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [commentStatus, setCommentStatus] = useState<Record<string, string>>({});
 
   const lastSaved = useRef("");
 
@@ -438,9 +454,94 @@ export default function Home() {
     setNewNote("");
   };
 
+  // Modifier le titre d'une tache
+  const updateTask = (id: number, title: string) => {
+    const trimmed = title.trim();
+    if (!trimmed) return;
+    if (trimmed.length > 200) {
+      setLoadError("Le titre de la t\u00e2che est trop long (max 200 caract\u00e8res)");
+      return;
+    }
+
+    setTasks((current) =>
+      current.map((task) =>
+        task.id === id ? { ...task, title: trimmed } : task
+      )
+    );
+    setEditingTaskId(null);
+  };
+
   // Supprimer une note
   const deleteNote = (index: number) => {
     setNotes((current) => current.filter((_, i) => i !== index));
+  };
+
+  // Modifier le texte d'une note
+  const updateNote = (index: number, text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    if (trimmed.length > 1000) {
+      setLoadError("La note est trop longue (max 1000 caract\u00e8res)");
+      return;
+    }
+
+    setNotes((current) =>
+      current.map((note, i) => (i === index ? trimmed : note))
+    );
+    setEditingNoteIndex(null);
+  };
+
+  // Enregistrer le commentaire de relance d'un tiers-payant
+  const saveRelanceComment = async (item: TierRow) => {
+    const draft = (commentDrafts[item.rowKey] ?? item.comment).trim();
+
+    setCommentStatus((current) => ({
+      ...current,
+      [item.rowKey]: "Enregistrement...",
+    }));
+
+    try {
+      const response = await fetch("/api/tiers-payants/comment", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ rowKey: item.rowKey, comment: draft }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Erreur HTTP ${response.status}`);
+      }
+
+      setTiers((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((row) =>
+                row.rowKey === item.rowKey
+                  ? {
+                      ...row,
+                      comment: draft,
+                      commentUpdatedAt: new Date().toISOString(),
+                    }
+                  : row
+              ),
+            }
+          : current
+      );
+
+      setCommentStatus((current) => ({
+        ...current,
+        [item.rowKey]: draft ? "Commentaire enregistr\u00e9" : "Commentaire effac\u00e9",
+      }));
+      setOpenCommentKey(null);
+    } catch (error) {
+      console.error("Erreur enregistrement commentaire :", error);
+      setCommentStatus((current) => ({
+        ...current,
+        [item.rowKey]: "Erreur d'enregistrement",
+      }));
+    }
   };
 
   return (
@@ -685,73 +786,9 @@ export default function Home() {
                   ))}
                 </div>
 
-                {/* TIERS-PAYANTS À RELANCER */}
-                <div className="bg-white rounded-2xl p-6 shadow-sm border border-t-4 border-t-[#8B0F3D] border-[#F0EBE3] mb-5">
-                  <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
-                    <h2 className="font-bold text-lg">
-                      Tiers-payants à relancer
-                    </h2>
-
-                    {tiers && (
-                      <span className="text-sm text-[#8C8189]">
-                        {tiers.summary.nbARelancer > 0
-                          ? `${tiers.summary.nbARelancer} paiement(s) en attente de plus de 10 jours`
-                          : "Aucun paiement en attente de plus de 10 jours"}
-                      </span>
-                    )}
-                  </div>
-
-                  {!tiers ? (
-                    <p className="text-sm text-[#8C8189]">
-                      Aucune donnée tiers-payants importée pour le moment.
-                    </p>
-                  ) : tiers.summary.nbARelancer === 0 ? (
-                    <p className="text-sm text-[#7A8358]">
-                      ✓ Rien à relancer aujourd&apos;hui.
-                    </p>
-                  ) : (
-                    <>
-                      <div className="space-y-2">
-                        {tiers.items
-                          .filter((item) => item.aRelancer)
-                          .map((item) => (
-                            <div
-                              key={`${item.date}-${item.facture}-${item.assure}`}
-                              className="flex flex-wrap items-center gap-3 text-sm border-b border-[#F0EBE3] pb-2 last:border-0"
-                            >
-                              <span className="font-semibold flex-1 min-w-40 truncate">
-                                {item.assure}
-                              </span>
-
-                              <span className="text-xs text-[#8C8189]">
-                                {formatFrDate(item.date)} · {item.facture}
-                              </span>
-
-                              <span className="font-semibold text-[#8B0F3D]">
-                                {eurFormat.format(item.reste)}
-                              </span>
-
-                              <span className="text-xs bg-[#F5E2EA] text-[#8B0F3D] font-semibold rounded-full px-2.5 py-1">
-                                {item.daysWaiting} j
-                              </span>
-                            </div>
-                          ))}
-                      </div>
-
-                      <p className="text-xs text-[#8C8189] mt-3">
-                        Total en attente (tous délais) :{" "}
-                        {eurFormat.format(tiers.summary.totalEnAttente)}
-                        {tiers.printDate
-                          ? ` · situation du ${formatFrDate(tiers.printDate)}`
-                          : ""}
-                      </p>
-                    </>
-                  )}
-                </div>
-
                 <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
                   {/* TÂCHES */}
-                  <div className="xl:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                  <div className="xl:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-t-4 border-t-[#C9966A] border-[#F0EBE3]">
                     <div className="flex justify-between items-center mb-5">
                       <h2 className="font-bold text-lg">
                         Tâches du magasin
@@ -797,7 +834,7 @@ export default function Home() {
                   </div>
 
                   {/* NOTES */}
-                  <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                  <div className="bg-white rounded-2xl p-6 shadow-sm border border-t-4 border-t-[#9AA475] border-[#F0EBE3]">
                     <h2 className="font-bold text-lg mb-4">
                       Notes rapides
                     </h2>
@@ -818,6 +855,149 @@ export default function Home() {
                       Accéder aux notes →
                     </button>
                   </div>
+                </div>
+
+                {/* TIERS-PAYANTS À RELANCER */}
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-t-4 border-t-[#8B0F3D] border-[#F0EBE3] mt-5">
+                  <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <h2 className="font-bold text-lg">
+                      Tiers-payants à relancer
+                    </h2>
+
+                    {tiers && (
+                      <span className="text-sm text-[#8C8189]">
+                        {tiers.summary.nbARelancer > 0
+                          ? `${tiers.summary.nbARelancer} paiement(s) en attente de plus de 10 jours`
+                          : "Aucun paiement en attente de plus de 10 jours"}
+                      </span>
+                    )}
+                  </div>
+
+                  {!tiers ? (
+                    <p className="text-sm text-[#8C8189]">
+                      Aucune donnée tiers-payants importée pour le moment.
+                    </p>
+                  ) : tiers.summary.nbARelancer === 0 ? (
+                    <p className="text-sm text-[#7A8358]">
+                      ✓ Rien à relancer aujourd&apos;hui.
+                    </p>
+                  ) : (
+                    <>
+                      <div className="space-y-3">
+                        {tiers.items
+                          .filter((item) => item.aRelancer)
+                          .slice()
+                          .sort((a, b) => a.date.localeCompare(b.date))
+                          .map((item) => {
+                            const isOpen = openCommentKey === item.rowKey;
+                            const draft =
+                              commentDrafts[item.rowKey] ?? item.comment;
+
+                            return (
+                              <div
+                                key={item.rowKey}
+                                className="border-b border-[#F0EBE3] pb-3 last:border-0"
+                              >
+                                <div className="flex flex-wrap items-center gap-3 text-sm">
+                                  <span className="font-semibold flex-1 min-w-40 truncate">
+                                    {item.assure}
+                                  </span>
+
+                                  <span className="text-xs text-[#8C8189]">
+                                    {formatFrDate(item.date)} · {item.facture}
+                                  </span>
+
+                                  <span className="font-semibold text-[#8B0F3D]">
+                                    {eurFormat.format(item.reste)}
+                                  </span>
+
+                                  <span className="text-xs bg-[#F5E2EA] text-[#8B0F3D] font-semibold rounded-full px-2.5 py-1">
+                                    {item.daysWaiting} j
+                                  </span>
+
+                                  {item.comment ? (
+                                    <span className="text-xs bg-[#EDF0E4] text-[#5F6A45] font-semibold rounded-full px-2.5 py-1">
+                                      ✓ Relancée
+                                    </span>
+                                  ) : null}
+
+                                  <button
+                                    onClick={() => {
+                                      setOpenCommentKey(isOpen ? null : item.rowKey);
+                                      setCommentDrafts((current) => ({
+                                        ...current,
+                                        [item.rowKey]: item.comment,
+                                      }));
+                                    }}
+                                    className="text-xs font-semibold text-[#8B0F3D] border border-[#F5E2EA] rounded-full px-3 py-1.5 hover:bg-[#F5E2EA] transition"
+                                    title="Indiquer si la relance a été faite"
+                                  >
+                                    💬 Commentaire
+                                  </button>
+                                </div>
+
+                                {item.comment && !isOpen ? (
+                                  <div className="text-xs text-[#5F6A45] mt-2 bg-[#F9F6F2] rounded-lg px-3 py-2">
+                                    📌 {item.comment}
+                                  </div>
+                                ) : null}
+
+                                {isOpen ? (
+                                  <div className="mt-2">
+                                    <input
+                                      value={draft}
+                                      onChange={(e) =>
+                                        setCommentDrafts((current) => ({
+                                          ...current,
+                                          [item.rowKey]: e.target.value,
+                                        }))
+                                      }
+                                      onKeyDown={(e) =>
+                                        e.key === "Enter" &&
+                                        saveRelanceComment(item)
+                                      }
+                                      placeholder="Ex. : relancée par téléphone le 20/12/2026"
+                                      className="w-full border rounded-xl px-4 py-2.5 text-sm"
+                                      autoFocus
+                                    />
+
+                                    <div className="flex items-center gap-3 mt-2">
+                                      <button
+                                        onClick={() => saveRelanceComment(item)}
+                                        className="bg-[#9AA475] text-white rounded-xl px-4 py-2 text-xs font-semibold"
+                                      >
+                                        Enregistrer
+                                      </button>
+
+                                      <button
+                                        onClick={() => setOpenCommentKey(null)}
+                                        className="text-xs text-[#8C8189]"
+                                      >
+                                        Annuler
+                                      </button>
+
+                                      {commentStatus[item.rowKey] ? (
+                                        <span className="text-xs text-[#8C8189]">
+                                          {commentStatus[item.rowKey]}
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                  </div>
+                                ) : null}
+                              </div>
+                            );
+                          })}
+                      </div>
+
+                      <p className="text-xs text-[#8C8189] mt-3">
+                        Total en attente (tous délais) :{" "}
+                        {eurFormat.format(tiers.summary.totalEnAttente)}
+                        {tiers.printDate
+                          ? ` · situation du ${formatFrDate(tiers.printDate)}`
+                          : ""}
+                      </p>
+                    </>
+                  )}
                 </div>
               </>
             )}
@@ -877,13 +1057,26 @@ export default function Home() {
                         className="w-5 h-5 accent-[#8B0F3D]"
                       />
 
-                      <span
-                        className={`flex-1 min-w-32 text-sm ${
-                          task.done ? "line-through text-slate-400" : ""
-                        }`}
-                      >
-                        {task.title}
-                      </span>
+                      {editingTaskId === task.id ? (
+                        <input
+                          value={editTaskTitle}
+                          onChange={(e) => setEditTaskTitle(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") updateTask(task.id, editTaskTitle);
+                            if (e.key === "Escape") setEditingTaskId(null);
+                          }}
+                          className="flex-1 min-w-32 border rounded-lg px-3 py-2 text-sm"
+                          autoFocus
+                        />
+                      ) : (
+                        <span
+                          className={`flex-1 min-w-32 text-sm ${
+                            task.done ? "line-through text-slate-400" : ""
+                          }`}
+                        >
+                          {task.title}
+                        </span>
+                      )}
 
                       <select
                         value={task.person}
@@ -897,6 +1090,35 @@ export default function Home() {
                           </option>
                         ))}
                       </select>
+
+                      {editingTaskId === task.id ? (
+                        <>
+                          <button
+                            onClick={() => updateTask(task.id, editTaskTitle)}
+                            className="bg-[#9AA475] text-white rounded-lg px-3 py-2 text-xs font-semibold"
+                          >
+                            Enregistrer
+                          </button>
+                          <button
+                            onClick={() => setEditingTaskId(null)}
+                            className="text-xs text-[#8C8189]"
+                          >
+                            Annuler
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          onClick={() => {
+                            setEditingTaskId(task.id);
+                            setEditTaskTitle(task.title);
+                          }}
+                          className="text-[#8B0F3D] hover:bg-[#F5E2EA] rounded-lg p-2 transition"
+                          title="Modifier cette tâche"
+                          aria-label={`Modifier la tâche ${task.title}`}
+                        >
+                          ✏️
+                        </button>
+                      )}
 
                       <button
                         onClick={() => deleteTask(task.id)}
@@ -950,17 +1172,60 @@ export default function Home() {
                 {notes.map((note, i) => (
                   <div
                     key={i}
-                    className="bg-[#F9F6F2] rounded-xl p-4 mb-3 text-sm flex justify-between gap-3"
+                    className="bg-[#F9F6F2] rounded-xl p-4 mb-3 text-sm"
                   >
-                    <span>{note}</span>
+                    {editingNoteIndex === i ? (
+                      <>
+                        <textarea
+                          value={editNoteText}
+                          onChange={(e) => setEditNoteText(e.target.value)}
+                          className="w-full border rounded-xl p-3 text-sm min-h-20 bg-white"
+                          autoFocus
+                        />
 
-                    <button
-                      onClick={() => deleteNote(i)}
-                      className="text-red-600"
-                      title="Supprimer"
-                    >
-                      ✕
-                    </button>
+                        <div className="flex items-center gap-3 mt-2">
+                          <button
+                            onClick={() => updateNote(i, editNoteText)}
+                            className="bg-[#9AA475] text-white rounded-xl px-4 py-2 text-xs font-semibold"
+                          >
+                            Enregistrer
+                          </button>
+
+                          <button
+                            onClick={() => setEditingNoteIndex(null)}
+                            className="text-xs text-[#8C8189]"
+                          >
+                            Annuler
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex justify-between gap-3">
+                        <span>{note}</span>
+
+                        <div className="flex items-start gap-1">
+                          <button
+                            onClick={() => {
+                              setEditingNoteIndex(i);
+                              setEditNoteText(note);
+                            }}
+                            className="text-[#8B0F3D]"
+                            title="Modifier cette note"
+                            aria-label={`Modifier la note ${i + 1}`}
+                          >
+                            ✏️
+                          </button>
+
+                          <button
+                            onClick={() => deleteNote(i)}
+                            className="text-red-600"
+                            title="Supprimer"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
